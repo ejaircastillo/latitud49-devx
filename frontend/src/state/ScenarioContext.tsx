@@ -10,6 +10,10 @@ import {
 import { mockCardanoAdapter } from "../adapters/mockCardanoAdapter";
 import { fixture } from "../data/fixture";
 import {
+  confirmationErrorMessage,
+  isPendingAdapterError,
+} from "../domain/adapterError";
+import {
   applyReceipt,
   createInitialState,
   resetScenario,
@@ -18,6 +22,7 @@ import {
 } from "../domain/trip";
 import type {
   CardanoAdapter,
+  PaymentStatus,
   Receipt,
   ScenarioState,
 } from "../domain/types";
@@ -25,14 +30,52 @@ import type {
 interface ScenarioContextValue {
   scenario: ScenarioState;
   isProcessing: boolean;
+  isCheckingConfirmation: boolean;
   confirmReceipt: (
     receivedBoxes: number,
     condition: Receipt["condition"],
   ) => Promise<void>;
+  refreshConfirmation: () => Promise<void>;
   reset: () => void;
 }
 
 const ScenarioContext = createContext<ScenarioContextValue | null>(null);
+
+function applyPendingConfirmation(
+  current: ScenarioState,
+  txRef: string,
+): ScenarioState {
+  return {
+    ...setSettlementPhase(
+      setSettlementStatus(current, "submitted", txRef),
+      "awaiting_confirmation",
+    ),
+    confirmationError: null,
+  };
+}
+
+function applyConfirmationError(
+  current: ScenarioState,
+  message: string,
+): ScenarioState {
+  // Keep the payment submitted and its txRef. It is not pending and not failed:
+  // the query itself failed, so the user can retry the same hash.
+  return {
+    ...setSettlementPhase(current, "confirmation_error"),
+    confirmationError: message,
+  };
+}
+
+function applyConfirmationResult(
+  current: ScenarioState,
+  status: PaymentStatus,
+  txRef: string,
+): ScenarioState {
+  return {
+    ...setSettlementStatus(current, status, txRef),
+    confirmationError: null,
+  };
+}
 
 export function ScenarioProvider({
   children,
@@ -45,7 +88,9 @@ export function ScenarioProvider({
     createInitialState(),
   );
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isCheckingConfirmation, setIsCheckingConfirmation] = useState(false);
   const processingRef = useRef(false);
+  const checkingRef = useRef(false);
   const runIdRef = useRef(0);
 
   const confirmReceipt = useCallback(
@@ -117,7 +162,32 @@ export function ScenarioProvider({
           isCurrentRun() ? setSettlementPhase(current, "confirming") : current,
         );
 
-        const confirmed = await adapter.confirm(submitted.txRef);
+        let confirmed: Awaited<ReturnType<CardanoAdapter["confirm"]>>;
+        try {
+          confirmed = await adapter.confirm(submitted.txRef);
+        } catch (error) {
+          if (!isCurrentRun()) {
+            return;
+          }
+
+          if (isPendingAdapterError(error)) {
+            setScenario((current) =>
+              isCurrentRun()
+                ? applyPendingConfirmation(current, submitted.txRef)
+                : current,
+            );
+          } else {
+            setScenario((current) =>
+              isCurrentRun()
+                ? applyConfirmationError(
+                    current,
+                    confirmationErrorMessage(error),
+                  )
+                : current,
+            );
+          }
+          return;
+        }
 
         if (!isCurrentRun()) {
           return;
@@ -125,7 +195,7 @@ export function ScenarioProvider({
 
         setScenario((current) =>
           isCurrentRun()
-            ? setSettlementStatus(current, confirmed.status, submitted.txRef)
+            ? applyConfirmationResult(current, confirmed.status, submitted.txRef)
             : current,
         );
       } catch {
@@ -142,16 +212,86 @@ export function ScenarioProvider({
     [scenario, adapter],
   );
 
+  const refreshConfirmation = useCallback(async () => {
+    if (checkingRef.current) {
+      return;
+    }
+
+    const settlement = scenario.payments.settlement;
+    const txRef = settlement.txRef;
+    if (settlement.status !== "submitted" || !txRef) {
+      return;
+    }
+
+    const runId = runIdRef.current;
+    const isCurrentRun = () => runIdRef.current === runId;
+    checkingRef.current = true;
+    setIsCheckingConfirmation(true);
+
+    try {
+      const result = await adapter.confirm(txRef);
+
+      if (!isCurrentRun()) {
+        return;
+      }
+
+      setScenario((current) =>
+        isCurrentRun()
+          ? applyConfirmationResult(current, result.status, txRef)
+          : current,
+      );
+    } catch (error) {
+      if (!isCurrentRun()) {
+        return;
+      }
+
+      if (isPendingAdapterError(error)) {
+        setScenario((current) =>
+          isCurrentRun()
+            ? applyPendingConfirmation(current, txRef)
+            : current,
+        );
+      } else {
+        setScenario((current) =>
+          isCurrentRun()
+            ? applyConfirmationError(current, confirmationErrorMessage(error))
+            : current,
+        );
+      }
+    } finally {
+      if (isCurrentRun()) {
+        checkingRef.current = false;
+        setIsCheckingConfirmation(false);
+      }
+    }
+  }, [adapter, scenario.payments.settlement.status, scenario.payments.settlement.txRef]);
+
   const reset = useCallback(() => {
     runIdRef.current += 1;
     processingRef.current = false;
+    checkingRef.current = false;
     setIsProcessing(false);
+    setIsCheckingConfirmation(false);
     setScenario(resetScenario());
   }, []);
 
   const value = useMemo(
-    () => ({ scenario, isProcessing, confirmReceipt, reset }),
-    [scenario, isProcessing, confirmReceipt, reset],
+    () => ({
+      scenario,
+      isProcessing,
+      isCheckingConfirmation,
+      confirmReceipt,
+      refreshConfirmation,
+      reset,
+    }),
+    [
+      scenario,
+      isProcessing,
+      isCheckingConfirmation,
+      confirmReceipt,
+      refreshConfirmation,
+      reset,
+    ],
   );
 
   return (

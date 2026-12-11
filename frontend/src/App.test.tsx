@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "./App";
-import { DeferredCardanoAdapter } from "./test/DeferredCardanoAdapter";
+import {
+  DeferredCardanoAdapter,
+  NonPendingConfirmErrorAdapter,
+  PendingThenConfirmedAdapter,
+} from "./test/DeferredCardanoAdapter";
 
 function renderAt(path: string) {
   return render(
@@ -30,6 +34,75 @@ describe("Latitud 49 Sur UI", () => {
     await user.click(screen.getByRole("link", { name: /Ver liquidación/i }));
     expect(await screen.findByText("Liquidación confirmada")).toBeInTheDocument();
     expect(screen.getAllByText("Confirmada").length).toBeGreaterThan(0);
+  });
+
+  it("keeps submitted after PENDING and confirms the same hash on refresh", async () => {
+    const user = userEvent.setup();
+    const adapter = new PendingThenConfirmedAdapter();
+
+    render(
+      <MemoryRouter initialEntries={["/viajes/TRIP-DEMO-001/custodia"]}>
+        <App adapter={adapter} />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Confirmar 100\/100/i }));
+
+    expect(
+      await screen.findByText("Enviado, esperando confirmación"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("mock:mock-tx-settlement-PAY-SET-DEMO-001"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("No se pudo consultar la confirmación"),
+    ).not.toBeInTheDocument();
+    expect(adapter.buildCalls).toBe(1);
+    expect(adapter.submitCalls).toBe(1);
+    expect(adapter.confirmCalls).toBe(1);
+    expect(screen.queryByText("Liquidación confirmada")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Consultar de nuevo/i }));
+
+    expect(await screen.findByText("Liquidación confirmada")).toBeInTheDocument();
+    expect(adapter.buildCalls).toBe(1);
+    expect(adapter.submitCalls).toBe(1);
+    expect(adapter.confirmCalls).toBe(2);
+    expect(adapter.confirmRefs).toEqual([
+      "mock:mock-tx-settlement-PAY-SET-DEMO-001",
+      "mock:mock-tx-settlement-PAY-SET-DEMO-001",
+    ]);
+  });
+
+  it("does not turn a non-PENDING confirmation error into pending", async () => {
+    const user = userEvent.setup();
+    const adapter = new NonPendingConfirmErrorAdapter();
+
+    render(
+      <MemoryRouter initialEntries={["/viajes/TRIP-DEMO-001/custodia"]}>
+        <App adapter={adapter} />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Confirmar 100\/100/i }));
+
+    expect(
+      await screen.findByText("No se pudo consultar la confirmación"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("network unavailable")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Enviado, esperando confirmación"),
+    ).not.toBeInTheDocument();
+    expect(adapter.submitCalls).toBe(1);
+    expect(adapter.confirmCalls).toBe(1);
+
+    await user.click(
+      screen.getByRole("button", { name: /Reintentar consulta/i }),
+    );
+
+    expect(await screen.findByText("Liquidación confirmada")).toBeInTheDocument();
+    expect(adapter.submitCalls).toBe(1);
+    expect(adapter.confirmCalls).toBe(2);
   });
 
   it("discards a late settlement response after reset (P2 regression)", async () => {
