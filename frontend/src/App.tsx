@@ -11,12 +11,13 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { ReturnPage } from "./pages/ReturnPage";
 import { SettlementPage } from "./pages/SettlementPage";
 import { ScenarioProvider } from "./state/ScenarioContext";
+import type { CardanoAdapter } from "./domain/types";
 
 const trip = fixture.trip.tripId;
 
-export function App() {
+export function App({ adapter }: { adapter?: CardanoAdapter } = {}) {
   return (
-    <ScenarioProvider>
+    <ScenarioProvider adapter={adapter}>
       <Routes>
         <Route path="/" element={<AppShell />}>
           <Route index element={<Navigate to={`/viajes/${trip}`} replace />} />

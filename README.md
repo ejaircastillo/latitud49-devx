@@ -57,6 +57,7 @@ incident branch without connecting to Preprod.
 
 ```bash
 just dev-frontend    # http://127.0.0.1:5173
+just frontend        # alias de dev-frontend
 just test-frontend
 just build-frontend
 ```

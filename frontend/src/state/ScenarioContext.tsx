@@ -16,7 +16,11 @@ import {
   setSettlementPhase,
   setSettlementStatus,
 } from "../domain/trip";
-import type { Receipt, ScenarioState } from "../domain/types";
+import type {
+  CardanoAdapter,
+  Receipt,
+  ScenarioState,
+} from "../domain/types";
 
 interface ScenarioContextValue {
   scenario: ScenarioState;
@@ -30,15 +34,25 @@ interface ScenarioContextValue {
 
 const ScenarioContext = createContext<ScenarioContextValue | null>(null);
 
-export function ScenarioProvider({ children }: { children: ReactNode }) {
+export function ScenarioProvider({
+  children,
+  adapter = mockCardanoAdapter,
+}: {
+  children: ReactNode;
+  adapter?: CardanoAdapter;
+}) {
   const [scenario, setScenario] = useState<ScenarioState>(() =>
     createInitialState(),
   );
   const [isProcessing, setIsProcessing] = useState(false);
   const processingRef = useRef(false);
+  const runIdRef = useRef(0);
 
   const confirmReceipt = useCallback(
     async (receivedBoxes: number, condition: Receipt["condition"]) => {
+      const runId = runIdRef.current;
+      const isCurrentRun = () => runIdRef.current === runId;
+
       if (processingRef.current || scenario.trip.state !== "in_custody") {
         return;
       }
@@ -60,8 +74,14 @@ export function ScenarioProvider({ children }: { children: ReactNode }) {
 
       setIsProcessing(true);
       try {
-        setScenario((current) => setSettlementPhase(current, "signing"));
-        const unsigned = await mockCardanoAdapter.buildSettlement({
+        if (!isCurrentRun()) {
+          return;
+        }
+
+        setScenario((current) =>
+          isCurrentRun() ? setSettlementPhase(current, "signing") : current,
+        );
+        const unsigned = await adapter.buildSettlement({
           tripId: fixture.trip.tripId,
           paymentId: fixture.payments.settlement.paymentId,
           kind: "settlement",
@@ -72,31 +92,58 @@ export function ScenarioProvider({ children }: { children: ReactNode }) {
           counterpartyId: fixture.actors.producer.actorId,
         });
 
-        setScenario((current) => setSettlementStatus(current, "signed"));
-        const submitted = await mockCardanoAdapter.submit({
+        if (!isCurrentRun()) {
+          return;
+        }
+
+        setScenario((current) =>
+          isCurrentRun() ? setSettlementStatus(current, "signed") : current,
+        );
+        const submitted = await adapter.submit({
           txId: unsigned.txId,
           cbor: unsigned.cbor,
         });
+
+        if (!isCurrentRun()) {
+          return;
+        }
+
         setScenario((current) =>
-          setSettlementStatus(current, "submitted", submitted.txRef),
+          isCurrentRun()
+            ? setSettlementStatus(current, "submitted", submitted.txRef)
+            : current,
+        );
+        setScenario((current) =>
+          isCurrentRun() ? setSettlementPhase(current, "confirming") : current,
         );
 
-        setScenario((current) => setSettlementPhase(current, "confirming"));
-        const confirmed = await mockCardanoAdapter.confirm(submitted.txRef);
+        const confirmed = await adapter.confirm(submitted.txRef);
+
+        if (!isCurrentRun()) {
+          return;
+        }
+
         setScenario((current) =>
-          setSettlementStatus(current, confirmed.status, submitted.txRef),
+          isCurrentRun()
+            ? setSettlementStatus(current, confirmed.status, submitted.txRef)
+            : current,
         );
       } catch {
-        setScenario((current) => setSettlementStatus(current, "failed"));
+        if (isCurrentRun()) {
+          setScenario((current) => setSettlementStatus(current, "failed"));
+        }
       } finally {
-        processingRef.current = false;
-        setIsProcessing(false);
+        if (isCurrentRun()) {
+          processingRef.current = false;
+          setIsProcessing(false);
+        }
       }
     },
-    [scenario],
+    [scenario, adapter],
   );
 
   const reset = useCallback(() => {
+    runIdRef.current += 1;
     processingRef.current = false;
     setIsProcessing(false);
     setScenario(resetScenario());

@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "./App";
+import { DeferredCardanoAdapter } from "./test/DeferredCardanoAdapter";
 
 function renderAt(path: string) {
   return render(
@@ -29,6 +30,61 @@ describe("Latitud 49 Sur UI", () => {
     await user.click(screen.getByRole("link", { name: /Ver liquidación/i }));
     expect(await screen.findByText("Liquidación confirmada")).toBeInTheDocument();
     expect(screen.getAllByText("Confirmada").length).toBeGreaterThan(0);
+  });
+
+  it("discards a late settlement response after reset (P2 regression)", async () => {
+    const user = userEvent.setup();
+    const adapter = new DeferredCardanoAdapter();
+
+    render(
+      <MemoryRouter initialEntries={["/viajes/TRIP-DEMO-001/custodia"]}>
+        <App adapter={adapter} />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Confirmar 100\/100/i }));
+    await waitFor(() => expect(adapter.buildCalls).toBe(1));
+
+    // Reset while the mock settlement is still waiting for the builder.
+    await user.click(
+      screen.getAllByRole("button", { name: /Reiniciar escenario/i })[0],
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Registrar 98\/100/i }),
+      ).toBeEnabled(),
+    );
+
+    await user.click(screen.getByRole("button", { name: /Registrar 98\/100/i }));
+    expect(await screen.findByText("INC-DEMO-001")).toBeInTheDocument();
+
+    // Deliver the old operation's full response after the new incident exists.
+    // It reuses the fixture's PAY-SET-DEMO-001, so the guard cannot rely on ID.
+    adapter.resolveBuild({
+      txId: "mock-tx-settlement-PAY-SET-DEMO-001",
+      cbor: "mock-cbor:PAY-SET-DEMO-001",
+    });
+    adapter.resolveSubmit({
+      txRef: "mock:mock-tx-settlement-PAY-SET-DEMO-001",
+      status: "submitted",
+    });
+    adapter.resolveConfirm({
+      txRef: "mock:mock-tx-settlement-PAY-SET-DEMO-001",
+      status: "confirmed",
+      blockHeight: 0,
+    });
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(screen.getByText("INC-DEMO-001")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Liquidación" }));
+    expect(await screen.findByText("Cierre pendiente")).toBeInTheDocument();
+    expect(screen.getByText("Todavía no enviada")).toBeInTheDocument();
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.queryByText("Liquidación confirmada")).not.toBeInTheDocument();
   });
 
   it("keeps 98/100 pending and opens an incident instead of settling", async () => {
