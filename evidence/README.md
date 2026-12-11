@@ -11,7 +11,7 @@ direcciones de prueba y key hashes públicos.
 |---|---|---|
 | [`logs/just-build.log`](logs/just-build.log) | `just build` | on-chain (Aiken 1.1.24) + off-chain OK, «Bundled 4 validators from blueprint» |
 | [`logs/aiken-check.log`](logs/aiken-check.log) | `cd on-chain && aiken check` | 22 checks, 0 errores (7 gift card + 15 umbral M-de-N) |
-| [`logs/just-test.log`](logs/just-test.log) | `just test` | Fase sin devnet: 43 passed, 3 skipped. Fase con devnet Yaci efímero: **46/46 passed** (gift card, tesorería, adaptador); devnet bajado al final |
+| [`logs/just-test.log`](logs/just-test.log) | `just test` | Fase sin devnet: 51 passed, 3 skipped. Fase con devnet Yaci efímero: **54/54 passed** (gift card, tesorería, adaptador); devnet bajado al final |
 
 Los logs se limpiaron de códigos de color y de cualquier línea con formato de
 clave privada (`*_sk1…`); Yaci imprime sus claves de devnet por defecto cuando
