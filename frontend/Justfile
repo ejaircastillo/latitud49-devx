@@ -1,0 +1,21 @@
+# Frontend component (Vite + React)
+# Part of latitud49-devx
+#
+# Mock-only UI for the single TR-DEMO-001 flow. It reads the shared fixture
+# from ../spec/fixtures/ and uses a mock Cardano adapter; it never claims
+# Preprod evidence.
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+dev: _install
+    npm run dev
+
+clean:
+    @rm -rf node_modules dist
