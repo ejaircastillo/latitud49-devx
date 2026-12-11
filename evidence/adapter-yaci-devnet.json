@@ -1,46 +1,23 @@
 {
   "network": "yaci-devnet",
-  "adapter": "TreasuryPaymentAdapter (devnet)",
-  "actors": {
-    "admin": {
-      "address": "addr_test1qpxyryj9qtyqyspwn3zwky358sahzutz4vfmsfhv066ay0wc79u6fufjnv4hugz07nxsf4h8l370270jxu0au38hfctqxy53vj",
-      "keyHash": "4c41924502c802402e9c44eb12343c3b717162ab13b826ec7eb5d23d"
-    },
-    "producer": {
-      "address": "addr_test1qzcr67w7y0es3dz3tqk37nwrlq5gjqq2r5u4xjse29hlvsdlt4skcw0rfjqfe9vvzafspdfazemn8lwfpvave7427fgqz2uk90",
-      "keyHash": "b03d79de23f308b451582d1f4dc3f82889000a1d39534a19516ff641"
-    },
-    "reviewer": {
-      "address": "addr_test1qprzjxu04cywchq9f95s6mda6zsaudhw3kydq8vkgu3ue4xyse24sfpd2wgn0jpxq3c7y603r2slk0jzdd2qeqt3aqrsevqzj0",
-      "keyHash": "46291b8fae08ec5c0549690d6dbdd0a1de36ee8d88d01d964723ccd4"
-    },
-    "consignee": {
-      "address": "addr_test1qqtdhkqx2393x5w6s3l5w3v2qp4j0f9p8gjc3fm0k83xakuhhp0qymrlnj3fedshrwjl9f97dcpy4wj7tszymzgheqwqa3t8mw",
-      "keyHash": "16dbd806544b1351da847f47458a006b27a4a13a2588a76fb1e26edb"
-    },
-    "carrier": {
-      "address": "addr_test1qq8htyvfey9rt7t5gj2daw827kg08n7p6a89640yl3jrgekhl5320zqpq0qxd5va7xutlsex0agvdghamhvuwpylv2csvmzryc",
-      "keyHash": "0f759189c90a35f9744494deb8eaf590f3cfc1d74e5d55e4fc643466"
-    }
-  },
   "deployment": {
     "config": {
       "seedUtxo": {
-        "txHash": "cba440fce3792dfe9c0f1e5cdc7f5710b01c387d1d7f08b4598fabc99e5534d3",
-        "outputIndex": 1
+        "txHash": "2eda520fe5c95ada2745e5682e7b3e386fad9b12a423b09f72c98cfe46c650fb",
+        "outputIndex": 0
       },
-      "authKeyHash": "4c41924502c802402e9c44eb12343c3b717162ab13b826ec7eb5d23d",
+      "authKeyHash": "8621ce55dc72f90c62008cfb76a34c9236ba5cc7e38e1f0ff969f998",
       "applyDelay": 0
     },
     "walletSeed": {
-      "txHash": "f3deaf343ec6faeb129730c16eca6ee52c0bacf2155544d3b7d4cfa2aae00d03",
+      "txHash": "d3a1ad78c999212aff1adcf78e7082c129e1866749ef9b7ca71435799da993b7",
       "outputIndex": 1
     },
-    "adminKeyHash": "4c41924502c802402e9c44eb12343c3b717162ab13b826ec7eb5d23d",
+    "adminKeyHash": "8621ce55dc72f90c62008cfb76a34c9236ba5cc7e38e1f0ff969f998",
     "walletTokenName": "5452454153555259"
   },
   "connected": {
-    "address": "addr_test1qzcr67w7y0es3dz3tqk37nwrlq5gjqq2r5u4xjse29hlvsdlt4skcw0rfjqfe9vvzafspdfazemn8lwfpvave7427fgqz2uk90",
+    "address": "addr_test1qra8uudvgw2wsz7p6dcrdn9r2hl77ups05ppqz4svv4d6sd770mcjjk5mw7z6ue6mz8gsp0tn3uy88usgez0yex5kaqslnsd5w",
     "networkName": "yaci-devnet",
     "networkMagic": 42
   },
@@ -49,24 +26,24 @@
       "kind": "advance",
       "paymentId": "PAY-ADV-DEMO-001",
       "amountTAda": "30.000000",
-      "txRef": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097",
+      "txRef": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
       "status": "confirmed",
-      "blockHeight": 1139,
+      "blockHeight": 199,
       "signers": [
-        "b03d79de23f308b451582d1f4dc3f82889000a1d39534a19516ff641",
-        "46291b8fae08ec5c0549690d6dbdd0a1de36ee8d88d01d964723ccd4"
+        "fa7e71ac4394e80bc1d37036cca355ffef70307d02100ab0632add41",
+        "1dee498ad12127652732442af4001bc0661590035bc53748ccbe96f8"
       ]
     },
     {
       "kind": "settlement",
       "paymentId": "PAY-SET-DEMO-001",
       "amountTAda": "70.000000",
-      "txRef": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1",
+      "txRef": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
       "status": "confirmed",
-      "blockHeight": 1141,
+      "blockHeight": 201,
       "signers": [
-        "b03d79de23f308b451582d1f4dc3f82889000a1d39534a19516ff641",
-        "16dbd806544b1351da847f47458a006b27a4a13a2588a76fb1e26edb"
+        "fa7e71ac4394e80bc1d37036cca355ffef70307d02100ab0632add41",
+        "a71219d0108f3fb93b04ca00dd238c933f85157e851b4fa93b0c7a1a"
       ]
     }
   ],
@@ -74,65 +51,79 @@
     {
       "step": "launch config Settings (2-of-3)",
       "outcome": "confirmed",
-      "txHash": "f3deaf343ec6faeb129730c16eca6ee52c0bacf2155544d3b7d4cfa2aae00d03"
+      "txHash": "d3a1ad78c999212aff1adcf78e7082c129e1866749ef9b7ca71435799da993b7"
     },
     {
       "step": "mint treasury wallet",
       "outcome": "confirmed",
-      "txHash": "41d8fd2df1863564c949e2aef7b8aeac5aa7d936ab0fcf9aa6cc0b613f3dae2d"
+      "txHash": "fdf5421c93a7ba176d2dfbb52d79e6d73968c0d2bb01c78baec8f5df96201166"
     },
     {
       "step": "deposit the freight (producer)",
       "outcome": "confirmed",
-      "txHash": "131dfc78997dfb6d1c41c12f262945b07e532dc1f048fb36c490591c1e2cce2b"
+      "txHash": "ca37be834c1a47e085100331da9d47ad41b27bc3fe41979d5383427901dd2aec"
     },
     {
       "step": "advance: producer only",
       "outcome": "rejected",
       "rejectedBy": "client",
-      "bodyHash": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097",
-      "detail": "MISSING_SIGNATURES missing [\"46291b8fae08ec5c0549690d6dbdd0a1de36ee8d88d01d964723ccd4\"]"
+      "bodyHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "detail": "MISSING_SIGNATURES missing [\"1dee498ad12127652732442af4001bc0661590035bc53748ccbe96f8\"]"
     },
     {
       "step": "advance: submitted",
       "outcome": "confirmed",
-      "txHash": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097",
-      "bodyHash": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097"
+      "txHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "bodyHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d"
     },
     {
       "step": "advance: confirmed",
       "outcome": "confirmed",
-      "txHash": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097",
-      "detail": "block 1139"
+      "txHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "detail": "block 199"
+    },
+    {
+      "step": "advance: retry (submit again + build again)",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "txHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "detail": "same hash found on chain; build refused ALREADY_PAID; nothing sent"
     },
     {
       "step": "settlement: producer only",
       "outcome": "rejected",
       "rejectedBy": "client",
-      "bodyHash": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1",
-      "detail": "MISSING_SIGNATURES missing [\"16dbd806544b1351da847f47458a006b27a4a13a2588a76fb1e26edb\"]"
+      "bodyHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "detail": "MISSING_SIGNATURES missing [\"a71219d0108f3fb93b04ca00dd238c933f85157e851b4fa93b0c7a1a\"]"
     },
     {
       "step": "settlement: submitted",
       "outcome": "confirmed",
-      "txHash": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1",
-      "bodyHash": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1"
+      "txHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "bodyHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b"
     },
     {
       "step": "settlement: confirmed",
       "outcome": "confirmed",
-      "txHash": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1",
-      "detail": "block 1141"
+      "txHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "detail": "block 201"
+    },
+    {
+      "step": "settlement: retry (submit again + build again)",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "txHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "detail": "same hash found on chain; build refused ALREADY_PAID; nothing sent"
     },
     {
       "step": "close wallet (admin)",
       "outcome": "confirmed",
-      "txHash": "decd402de94806b86a90383420a6398d9d5576fb408702f67c9edaeb7a88c511"
+      "txHash": "467e79af17d78d4fc5a9f6516554a28cca222897f3a865c9490423c07b006b50"
     },
     {
       "step": "close config (admin)",
       "outcome": "confirmed",
-      "txHash": "a8c6a586c43fe3ba5be3bc8110473d9a91d1401e2156bdcc52f9a5435f882edf"
+      "txHash": "ffb3a70ff4a1cde84c10eb30ecb26c4da35008e6909122613550ca42659ba6c8"
     }
   ],
   "carrierReceivedLovelace": "100000000"

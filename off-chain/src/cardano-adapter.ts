@@ -358,9 +358,10 @@ export type TreasuryPaymentAdapterInput = {
   /** How long `confirm` waits for the transaction to appear (default 120 s). */
   confirmTimeoutMs?: number;
   /**
-   * How long a built payment stays valid (default 2 h): the time the signers
-   * have to sign and send it. Past it, a payment never observed is `failed`
-   * for good and may be built again.
+   * How long a built payment stays valid (default 2 h, capped at half the
+   * chain's forecast horizon): the time the signers have to sign and send
+   * it. Past it, a payment never observed is `failed` for good and may be
+   * built again.
    */
   paymentTtlMs?: number;
   /** Where payments are remembered (default: in memory). */
@@ -370,6 +371,9 @@ export type TreasuryPaymentAdapterInput = {
   /** Inject a builder with fixed params to build offline (tests). */
   treasury?: Treasury;
 };
+
+/** Default validity of a payment: time for the signers to sign and send it. */
+const DEFAULT_PAYMENT_TTL_MS = 2 * 60 * 60 * 1000;
 
 /** Slack past a payment's validity before calling it expired (indexer lag). */
 const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
@@ -538,7 +542,7 @@ export class TreasuryPaymentAdapter {
       }
       throw new AdapterError("SUBMIT_FAILED", "the network did not take the transaction; retry submit (same hash is checked first)", {
         txRef: record.txRef,
-        cause: String(err),
+        cause: causeText(err),
       });
     }
     return { txRef: session.bodyHash, status: "submitted" };
@@ -591,7 +595,7 @@ export class TreasuryPaymentAdapter {
     const { lovelace } = validatePaymentRequest(input, kind);
     await this.assertNotPaid(input.paymentId);
     const signers = [...this.input.signers[kind]];
-    const validUntil = (await this.now()) + (this.input.paymentTtlMs ?? 2 * 60 * 60 * 1000);
+    const validUntil = (await this.now()) + (await this.ttlMs());
     let session: CoSignSession;
     try {
       session = await this.treasury.buildSpend({
@@ -704,6 +708,31 @@ export class TreasuryPaymentAdapter {
     return record?.txRef === txRef ? record : undefined;
   }
 
+  /**
+   * How long a new payment stays valid: `paymentTtlMs` if given, else 2 h,
+   * capped at half the chain's forecast horizon (3k/f slots, from
+   * `/genesis`). A Plutus transaction whose upper bound lies past that
+   * horizon is refused by the node (`PastHorizon`): ~36 h on Preprod, only
+   * ~5 min on a Yaci devnet (k = 100, f = 1).
+   */
+  private async ttlMs(): Promise<number> {
+    if (this.input.paymentTtlMs !== undefined) return this.input.paymentTtlMs;
+    const preferred = DEFAULT_PAYMENT_TTL_MS;
+    const get = (this.input.provider as { get?: (path: string) => Promise<Record<string, unknown>> }).get;
+    if (typeof get !== "function") return preferred;
+    try {
+      const g = await get.call(this.input.provider, "genesis");
+      const k = Number(g?.security_param);
+      const f = Number(g?.active_slots_coefficient);
+      const slotSeconds = Number(g?.slot_length ?? 1);
+      if (!(k > 0 && f > 0 && slotSeconds > 0)) return preferred;
+      const horizonMs = ((3 * k) / f) * slotSeconds * 1000;
+      return Math.min(preferred, Math.floor(horizonMs / 2));
+    } catch {
+      return preferred;
+    }
+  }
+
   private async now(): Promise<number> {
     if (this.input.chainTime) return this.input.chainTime();
     const get = (this.input.provider as { get?: (path: string) => Promise<{ time?: unknown }> }).get;
@@ -808,6 +837,26 @@ export async function genesisMagic(provider: unknown): Promise<number> {
   const magic = Number(genesis?.network_magic);
   if (!Number.isSafeInteger(magic)) throw new Error("the provider's genesis has no network_magic");
   return magic;
+}
+
+/** An error and its causes (and their details), as one string for diagnostics. */
+function causeText(err: unknown): string {
+  const parts: string[] = [];
+  const seen = new Set<unknown>();
+  for (let e: unknown = err, depth = 0; e !== undefined && e !== null && depth < 5 && !seen.has(e); depth++) {
+    seen.add(e);
+    const x = e as { message?: unknown; details?: unknown; cause?: unknown };
+    parts.push(typeof x.message === "string" ? x.message : String(e));
+    if (x.details !== undefined) {
+      try {
+        parts.push(JSON.stringify(x.details));
+      } catch {
+        // not serialisable
+      }
+    }
+    e = x.cause;
+  }
+  return parts.join(" | ").slice(0, 4000);
 }
 
 function toBech32(address: string): string {

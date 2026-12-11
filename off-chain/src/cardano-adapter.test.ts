@@ -424,6 +424,21 @@ describe("PreprodCardanoAdapter: a retry never pays twice", () => {
     expect(built.validity?.invalidHereafter).toBeGreaterThan(0);
   });
 
+  it("caps the validity at half the chain's forecast horizon (PastHorizon otherwise)", async () => {
+    const f = await setup();
+    // A Yaci devnet: k = 100, f = 1, 1 s slots → horizon 300 s.
+    Object.assign(f.chain, {
+      get: async (path: string) => {
+        if (path === "genesis") return { security_param: 100, active_slots_coefficient: 1, slot_length: 1 };
+        throw new Error(`no ${path}`);
+      },
+    });
+    await f.adapter.connect();
+    await f.adapter.buildAdvance(f.req("advance"));
+    const record = await f.adapter.engine.paymentRecord("PAY-ADV-DEMO-001");
+    expect(record!.validUntil).toBe(f.clock.now + 150_000);
+  });
+
   it("looks the same hash up before sending again: one payout, whatever the retries", async () => {
     const f = await setup();
     await f.adapter.connect();

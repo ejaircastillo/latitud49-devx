@@ -111,10 +111,18 @@ identificadores sintéticos y el digest: **nunca** datos personales.
 cuando la transacción ya no puede entrar a un bloque:
 
 - el nodo la registró con scripts fallidos (`validContract: false`);
-- pasó su validez (`validUntil`, por defecto 2 h desde el build, más 5 min de
-  margen) y el mismo hash sigue sin aparecer;
+- pasó su validez (`validUntil`) más 5 min de margen y el mismo hash sigue
+  sin aparecer;
 - otra transacción gastó el UTxO de la tesorería que esta necesita (solo un
   payout puede gastarlo).
+
+**Validez de cada pago.** `validUntil` = hora de la cadena + `paymentTtlMs`
+(por defecto 2 h, con tope en la mitad del horizonte de pronóstico de la red,
+3k/f ranuras leído de `/genesis`). Un límite más lejano que ese horizonte hace
+que el nodo rechace la transacción (`PastHorizon`): en Preprod el horizonte es
+~36 h, así que rige 2 h; en un devnet Yaci (k = 100, f = 1) es ~5 min y el TTL
+queda en 150 s. Los firmantes tienen que firmar y enviar dentro de ese plazo;
+si no, el pago se vuelve a construir y se firma de nuevo.
 
 **Reintentos sin doble pago.** El adaptador registra cada pago por
 `paymentId` (`PaymentRecord`: `built` → `sent` → `confirmed` | `failed`):

@@ -44,16 +44,28 @@ El flujo de pagos del adaptador con `TreasuryPaymentAdapter` enlazado al
 devnet. `PreprodCardanoAdapter.connect()` sobre el mismo devnet se rechaza con
 `WRONG_NETWORK` (esperaba magic 1, observó 42).
 
-| Pago | Firmantes | Resultado |
-|---|---|---|
-| `advance` 30 tADA (`PAY-ADV-DEMO-001`) | solo productor | rechazado por el adaptador (`MISSING_SIGNATURES`), nada enviado |
-| `advance` 30 tADA | productor + responsable documental | `confirmed`, tx `345d54a3…a097`, bloque 1139 |
-| `settlement` 70 tADA (`PAY-SET-DEMO-001`) | solo productor | rechazado por el adaptador, nada enviado |
-| `settlement` 70 tADA | productor + destinatario | `confirmed`, tx `af2d66bb…b2b1`, bloque 1141 |
+| Paso | Resultado |
+|---|---|
+| `advance` 30 tADA (`PAY-ADV-DEMO-001`), solo productor | rechazado por el adaptador (`MISSING_SIGNATURES`), nada enviado |
+| `advance`, productor + responsable documental | `confirmed` |
+| `advance`, **reintento**: `submit` otra vez + `buildAdvance` otra vez | el mismo hash está en cadena: no se envía nada; el build da `ALREADY_PAID` |
+| `settlement` 70 tADA (`PAY-SET-DEMO-001`), solo productor | rechazado por el adaptador, nada enviado |
+| `settlement`, productor + destinatario | `confirmed` |
+| `settlement`, **reintento** | igual que arriba: sin segundo pago |
+| close wallet, close config | confirmados |
 
-El transportista recibió exactamente 100 tADA. Después: close wallet y close
-config. Los devnets se reinician: estos hashes no se pueden consultar en
-ningún explorador.
+El transportista recibió exactamente 100 tADA: los reintentos no duplicaron
+ningún pago. Los hashes están en el JSON. Los devnets se reinician: no se
+pueden consultar en ningún explorador.
+
+**Hallazgo en devnet:** con una validez de 2 h el nodo rechazó el pago con
+`PastHorizon` (el horizonte de este devnet es ~5 min). Desde entonces el TTL
+por defecto tiene tope en la mitad del horizonte de la red; en Preprod (~36 h)
+siguen rigiendo las 2 h.
+
+Los casos de plazo vencido (pendiente, no fallido), reintento tras una
+respuesta perdida y validez expirada se prueban offline en
+`off-chain/src/cardano-adapter.test.ts` («a retry never pays twice»).
 
 ## 3. Preprod: pendiente
 

@@ -161,8 +161,10 @@ ledger antes de cualquier script.
   reconstruye hasta que es `failed` (app). En cadena, además, dos payouts
   construidos sobre el mismo UTxO de la tesorería se excluyen: solo uno puede
   gastarlo (ledger).
-- I6: cada payout tiene validez acotada (`validUntil`, 2 h por defecto), así
-  que «pendiente» termina: entra antes de ese límite o no entra nunca.
+- I6: cada payout tiene validez acotada (`validUntil`: 2 h por defecto, con
+  tope en la mitad del horizonte de pronóstico de la red para evitar
+  `PastHorizon`), así que «pendiente» termina: entra antes de ese límite o no
+  entra nunca.
 - I7: el modo `mock` nunca devuelve `networkName: "preprod"` ni envía nada a una
   red; el adaptador real rechaza txRefs `mock:` (app).
 
@@ -189,7 +191,7 @@ ledger antes de cualquier script.
 ## 10. Evidencias
 
 - `aiken check`: 22 checks (7 gift card + 15 umbral), 0 errores.
-- Offline: `treasury.test.ts` 18/18, `cardano-adapter.test.ts` 23/23 (incluye reintentos y pendiente).
+- Offline: `treasury.test.ts` 18/18, `cardano-adapter.test.ts` 24/24 (incluye reintentos y pendiente).
 - Devnet Yaci: [`../evidence/treasury-yaci-devnet.json`](../evidence/treasury-yaci-devnet.json)
   y [`../evidence/adapter-yaci-devnet.json`](../evidence/adapter-yaci-devnet.json).
   **No son evidencia Preprod.**
