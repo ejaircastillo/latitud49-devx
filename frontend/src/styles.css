@@ -1583,6 +1583,69 @@ button:focus-visible {
   box-shadow: 0 0 0 3px rgba(217, 154, 50, 0.14);
 }
 
+.pending-confirmation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ecd5ad;
+  border-radius: 10px;
+  background: var(--amber-soft);
+}
+
+.pending-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.pending-copy strong {
+  color: #7d4d0e;
+  font-size: 13px;
+}
+
+.pending-copy span {
+  color: #7d5a2b;
+}
+
+.pending-confirmation .button {
+  flex: 0 0 auto;
+}
+
+.confirmation-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ecc6c1;
+  border-radius: 10px;
+  background: var(--red-soft);
+}
+
+.confirmation-error-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: #703b36;
+  font-size: 12px;
+}
+
+.confirmation-error-copy strong {
+  color: #812b24;
+  font-size: 13px;
+}
+
+.confirmation-error .button {
+  flex: 0 0 auto;
+}
+
 .success-box,
 .incident-box {
   display: flex;
@@ -1658,7 +1721,9 @@ button:focus-visible {
 }
 
 .incident-summary,
-.success-summary {
+.success-summary,
+.pending-summary,
+.confirmation-error-summary {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -1674,14 +1739,46 @@ button:focus-visible {
   background: var(--green-soft);
 }
 
+.pending-summary {
+  background: var(--amber-soft);
+}
+
+.confirmation-error-summary {
+  background: var(--red-soft);
+}
+
+.pending-summary-icon,
+.confirmation-error-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.pending-summary-icon {
+  color: var(--amber);
+  background: #f5e0b9;
+}
+
+.confirmation-error-icon {
+  color: var(--red);
+  background: #f5d3cf;
+}
+
 .incident-summary h2,
-.success-summary h2 {
+.success-summary h2,
+.pending-summary h2,
+.confirmation-error-summary h2 {
   margin: 0 0 4px;
   font-size: 20px;
 }
 
 .incident-summary p,
-.success-summary p {
+.success-summary p,
+.pending-summary p,
+.confirmation-error-summary p {
   margin: 0 0 10px;
   color: var(--muted);
   font-size: 12px;
@@ -1895,6 +1992,16 @@ button:focus-visible {
 
   .payment-step {
     flex: none;
+  }
+
+  .pending-confirmation {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .confirmation-error {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .timeline {

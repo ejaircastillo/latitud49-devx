@@ -278,7 +278,8 @@ export interface ScenarioState {
   custody: CustodyEvent[];
   receipt: Receipt | null;
   incident: Incident | null;
-  settlementPhase: "idle" | "signing" | "submitting" | "confirming";
+  settlementPhase: "idle" | "signing" | "submitting" | "confirming" | "awaiting_confirmation" | "confirmation_error";
+  confirmationError: string | null;
 }
 
 export interface SemaphoreState {
