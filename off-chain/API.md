@@ -94,39 +94,85 @@ identificadores sintéticos y el digest: **nunca** datos personales.
 - El validador on-chain solo exige 2 de 3 miembros: qué par firma cada pago es
   política del adaptador (`signers`). Ver [`spec/treasury.md`](../spec/treasury.md) §4.
 
-## 5. Estados
+## 5. Estados, plazo vencido y reintentos
 
-| Momento | `PaymentStatus` sugerido para la UI |
+| Momento | `PaymentStatus` para la UI |
 |---|---|
 | Antes de `build*` | `pending` |
 | Firmas completas (`collectSignatures`) | `signed` |
 | `submit` OK | `submitted` |
 | `confirm` → `confirmed` | `confirmed` (mostrar `blockHeight` y el `txRef`) |
-| `confirm` → `failed` | `failed` **solo** si la UI lo considera definitivo |
+| `confirm` lanza `AdapterError` `PENDING` | **sigue `submitted`**: enviada y todavía no vista; volver a llamar a `confirm` más tarde |
+| `confirm` → `failed` | `failed`: no puede entrar nunca a la cadena (ver abajo) |
 
-`confirm` espera hasta `confirmTimeoutMs` (120 s). `failed` después del plazo
-significa **no observada todavía**, no rechazada: la UI puede mantener
-`submitted` y volver a llamar. Un script fallido en cadena
-(`validContract: false`) también devuelve `failed`.
+**Si vence el plazo sin ver la transacción queda pendiente, no fallida.**
+`confirm` espera hasta `confirmTimeoutMs` (120 s); si no la ve, lanza
+`PENDING` con `details.txRef` y `details.validUntil`. Solo devuelve `failed`
+cuando la transacción ya no puede entrar a un bloque:
+
+- el nodo la registró con scripts fallidos (`validContract: false`);
+- pasó su validez (`validUntil`, por defecto 2 h desde el build, más 5 min de
+  margen) y el mismo hash sigue sin aparecer;
+- otra transacción gastó el UTxO de la tesorería que esta necesita (solo un
+  payout puede gastarlo).
+
+**Reintentos sin doble pago.** El adaptador registra cada pago por
+`paymentId` (`PaymentRecord`: `built` → `sent` → `confirmed` | `failed`):
+
+- `submit` de un `txId` ya enviado **consulta primero el mismo hash**. Si está
+  en cadena no envía nada; si no, reenvía los **mismos bytes** (misma
+  transacción: no puede pagar dos veces).
+- Si el envío falla sin respuesta clara, el pago queda `sent` y `submit` lanza
+  `SUBMIT_FAILED`; reintentar es seguro por lo anterior.
+- `buildAdvance`/`buildSettlement` de un `paymentId` ya enviado también
+  consulta el hash: `ALREADY_PAID` si está confirmado, `PAYMENT_PENDING` si
+  todavía puede entrar. Solo se puede reconstruir cuando es `failed` (o si
+  nunca se envió).
+- Un cuerpo reemplazado por otro build del mismo pago se rechaza con
+  `SUPERSEDED`.
+
+El registro vive en memoria por defecto. Para que sobreviva a un recargo de
+página, pasar `ledger` (cualquier objeto con `get(paymentId)` y
+`set(record)`; `PaymentRecord` es JSON plano, p. ej. en `localStorage`).
 
 ## 6. Errores
 
 `AdapterError.code`: `INVALID_REQUEST`, `WRONG_KIND`, `NOT_CONNECTED`,
 `WRONG_NETWORK`, `UNKNOWN_TX`, `BODY_CHANGED`, `MISSING_SIGNATURES`,
-`MOCK_TX_REJECTED`, `SUBMIT_FAILED`. Del pre-flight de la tesorería pueden
-llegar `TreasuryError` (`THRESHOLD_NOT_MET`, `NOT_A_MEMBER`,
-`INSUFFICIENT_FUNDS`, `CONFIG_NOT_FOUND`, `WALLET_NOT_FOUND`, …). Ninguno de
-estos envió nada a la red.
+`MOCK_TX_REJECTED`, `SUBMIT_FAILED`, `PENDING`, `PAYMENT_PENDING`,
+`ALREADY_PAID`, `SUPERSEDED`. Del pre-flight de la tesorería pueden llegar
+`TreasuryError` (`THRESHOLD_NOT_MET`, `NOT_A_MEMBER`, `INSUFFICIENT_FUNDS`,
+`CONFIG_NOT_FOUND`, `WALLET_NOT_FOUND`, …). Salvo `PENDING` (enviada, no vista)
+y `SUBMIT_FAILED` (puede haber salido; reintentar consulta el hash), ninguno
+envió nada a la red.
 
-## 7. Fuera de la interfaz (propuestas, no aplicadas)
+El mock replica esto: `submit` repetido no reenvía (`sends`), el rebuild de un
+pago enviado da `PAYMENT_PENDING` o `ALREADY_PAID`, y
+`new MockCardanoAdapter({ pendingPaymentIds: [...] })` simula `PENDING` para
+probar la UI.
 
-La interfaz §8 no tiene un paso para juntar firmas de varias wallets. Para no
-cambiarla, se entregan helpers **aparte**, que la UI usa si hace falta:
-`collectSignatures`, `engine.requestOf`, `engine.requiredSignersOf`,
-`readPaymentMemo`. Si el integrador prefiere que esto entre en la interfaz
-(p. ej. `addSignature(tx, witness): Promise<SignedTx>`) o que `confirm` pueda
-devolver un estado `pending`, se propone para la spec `1.1.0`; **no** se cambió
-nada sin acuerdo.
+## 7. Cambios de interfaz propuestos (no aplicados)
+
+La interfaz §8 de `spec/latitud49-sur.md` `1.0.0` no se modificó. Se propone,
+para que lo apruebe el integrador antes de aplicarlo (spec `1.1.0`):
+
+1. **`confirm` con estado `pending`**:
+   ```ts
+   confirm(txRef: string): Promise<{
+     txRef: string;
+     status: "confirmed" | "failed" | "pending";
+     blockHeight?: number;
+   }>;
+   ```
+   Hoy, sin cambiar el tipo, el pendiente se informa lanzando
+   `AdapterError("PENDING")`. Con el cambio, `confirm` devolvería
+   `status: "pending"` en vez de lanzar, y la UI no tendría que distinguir un
+   error de un estado.
+2. **Juntar firmas** (`addSignature(tx, witness): Promise<SignedTx>`): hoy es
+   el helper aparte `collectSignatures`.
+
+Otros helpers fuera de la interfaz: `engine.requestOf`,
+`engine.requiredSignersOf`, `engine.paymentRecord`, `readPaymentMemo`.
 
 ## 8. Comandos
 

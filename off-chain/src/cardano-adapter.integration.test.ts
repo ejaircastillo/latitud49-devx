@@ -119,6 +119,8 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
       expect(half?.rejectedBy).toBe("client");
       const submitted = result.steps.find((s) => s.step === `${kind}: submitted`);
       expect(submitted?.txHash).toBe(submitted?.bodyHash); // same body, both signatures
+      const retry = result.steps.find((s) => s.step.startsWith(`${kind}: retry`));
+      expect(retry?.txHash).toBe(submitted?.txHash); // no second payout
     }
     expect(result.steps.find((s) => s.step === "close wallet (admin)")?.outcome).toBe("confirmed");
     expect(result.steps.find((s) => s.step === "close config (admin)")?.outcome).toBe("confirmed");

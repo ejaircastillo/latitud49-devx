@@ -96,9 +96,17 @@ export type AdapterErrorCode =
   | "BODY_CHANGED"
   | "MISSING_SIGNATURES"
   | "MOCK_TX_REJECTED"
-  | "SUBMIT_FAILED";
+  | "SUBMIT_FAILED"
+  | "PENDING"
+  | "PAYMENT_PENDING"
+  | "ALREADY_PAID"
+  | "SUPERSEDED";
 
-/** A refusal by the adapter itself: nothing was sent to any chain. */
+/**
+ * A refusal by the adapter itself: nothing was sent to any chain. Except
+ * `PENDING` (from `confirm`): the transaction was sent and is not observed
+ * yet; it is neither confirmed nor failed, so keep the payment `submitted`.
+ */
 export class AdapterError extends Error {
   readonly code: AdapterErrorCode;
   readonly details?: Record<string, unknown>;
@@ -202,12 +210,25 @@ export class MockCardanoAdapter implements CardanoAdapter {
 
   private readonly built = new Map<string, PaymentRequest>();
   private readonly submitted = new Set<string>();
+  private readonly confirmed = new Set<string>();
   private readonly failing: ReadonlySet<string>;
+  private readonly pending: ReadonlySet<string>;
   private readonly address: string;
+  /** How many times each txRef reached the (mock) network: never more than once. */
+  readonly sends = new Map<string, number>();
 
-  constructor(options: { address?: string; failPaymentIds?: readonly string[] } = {}) {
+  constructor(
+    options: {
+      address?: string;
+      /** These payments confirm as `failed`. */
+      failPaymentIds?: readonly string[];
+      /** These payments stay pending: `confirm` throws `PENDING`. */
+      pendingPaymentIds?: readonly string[];
+    } = {},
+  ) {
     this.address = options.address ?? "mock:wallet:demo";
     this.failing = new Set(options.failPaymentIds ?? []);
+    this.pending = new Set(options.pendingPaymentIds ?? []);
   }
 
   async connect() {
@@ -222,6 +243,7 @@ export class MockCardanoAdapter implements CardanoAdapter {
     return this.build(input, "settlement");
   }
 
+  /** Idempotent, like the real adapter: a retry of a sent txRef sends nothing again. */
   async submit(tx: SignedTx): Promise<{ txRef: string; status: "submitted" }> {
     if (!tx.txId.startsWith("mock:") || !this.built.has(tx.txId)) {
       throw new AdapterError("UNKNOWN_TX", "the mock adapter only submits transactions it built", { txId: tx.txId });
@@ -229,14 +251,22 @@ export class MockCardanoAdapter implements CardanoAdapter {
     if (tx.cbor !== MockCardanoAdapter.cborOf(tx.txId)) {
       throw new AdapterError("BODY_CHANGED", "signed mock transaction differs from the one built", { txId: tx.txId });
     }
-    this.submitted.add(tx.txId);
+    if (!this.submitted.has(tx.txId)) {
+      this.submitted.add(tx.txId);
+      this.sends.set(tx.txId, (this.sends.get(tx.txId) ?? 0) + 1);
+    }
     return { txRef: tx.txId, status: "submitted" };
   }
 
   async confirm(txRef: string): Promise<{ txRef: string; status: "confirmed" | "failed" }> {
     const request = this.built.get(txRef);
     if (!this.submitted.has(txRef) || request === undefined) return { txRef, status: "failed" };
-    return { txRef, status: this.failing.has(request.paymentId) ? "failed" : "confirmed" };
+    if (this.pending.has(request.paymentId)) {
+      throw new AdapterError("PENDING", "mock: sent and not observed yet", { txRef });
+    }
+    if (this.failing.has(request.paymentId)) return { txRef, status: "failed" };
+    this.confirmed.add(txRef);
+    return { txRef, status: "confirmed" };
   }
 
   /** `mock:<kind>:<tripId>:<paymentId>`: the fixture's txRef shape. */
@@ -252,6 +282,15 @@ export class MockCardanoAdapter implements CardanoAdapter {
   private build(input: PaymentRequest, kind: PaymentRequest["kind"]): UnsignedTx {
     validatePaymentRequest(input, kind);
     const txId = MockCardanoAdapter.txRefOf(input);
+    if (this.confirmed.has(txId)) {
+      throw new AdapterError("ALREADY_PAID", "mock: this payment is confirmed", { paymentId: input.paymentId, txRef: txId });
+    }
+    if (this.submitted.has(txId) && !this.failing.has(input.paymentId)) {
+      throw new AdapterError("PAYMENT_PENDING", "mock: this payment was sent; confirm it first", {
+        paymentId: input.paymentId,
+        txRef: txId,
+      });
+    }
     this.built.set(txId, { ...input });
     return { txId, cbor: MockCardanoAdapter.cborOf(txId) };
   }
@@ -264,6 +303,46 @@ export type PaymentSignerPolicy = {
   advance: readonly string[];
   settlement: readonly string[];
 };
+
+/**
+ * What the adapter remembers about each payment (by `paymentId`), so that a
+ * retry never pays twice. Plain JSON: persist it (e.g. localStorage) by
+ * giving the adapter a `ledger`; the default lives in memory.
+ */
+export type PaymentRecord = {
+  paymentId: string;
+  kind: PaymentRequest["kind"];
+  /** The body hash of the payment's current transaction. */
+  txRef: string;
+  /**
+   * built: not sent yet · sent: handed to the network at least once, not
+   * observed yet · confirmed: observed in a block · failed: can never land
+   * (scripts failed, expired, or its treasury input was spent by another tx).
+   */
+  state: "built" | "sent" | "confirmed" | "failed";
+  /** The treasury UTxO it spends: only one payout can ever spend it. */
+  walletInput: { txHash: string; outputIndex: number };
+  /** POSIX ms: the ledger refuses the body after this. */
+  validUntil: number;
+  blockHeight?: number;
+};
+
+export interface PaymentLedger {
+  get(paymentId: string): PaymentRecord | undefined | Promise<PaymentRecord | undefined>;
+  set(record: PaymentRecord): void | Promise<void>;
+}
+
+/** In-memory PaymentLedger (the default). */
+export class MemoryPaymentLedger implements PaymentLedger {
+  private readonly records = new Map<string, PaymentRecord>();
+  get(paymentId: string) {
+    const r = this.records.get(paymentId);
+    return r === undefined ? undefined : { ...r };
+  }
+  set(record: PaymentRecord) {
+    this.records.set(record.paymentId, { ...record });
+  }
+}
 
 export type TreasuryPaymentAdapterInput = {
   provider: GiftCardProvider;
@@ -278,9 +357,24 @@ export type TreasuryPaymentAdapterInput = {
   signers: PaymentSignerPolicy;
   /** How long `confirm` waits for the transaction to appear (default 120 s). */
   confirmTimeoutMs?: number;
+  /**
+   * How long a built payment stays valid (default 2 h): the time the signers
+   * have to sign and send it. Past it, a payment never observed is `failed`
+   * for good and may be built again.
+   */
+  paymentTtlMs?: number;
+  /** Where payments are remembered (default: in memory). */
+  ledger?: PaymentLedger;
+  /** The chain's current POSIX time in ms (default: latest block, else the local clock). */
+  chainTime?: () => Promise<number>;
   /** Inject a builder with fixed params to build offline (tests). */
   treasury?: Treasury;
 };
+
+/** Slack past a payment's validity before calling it expired (indexer lag). */
+const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
+
+type TxSeen = { seen: "confirmed"; blockHeight?: number } | { seen: "invalid" } | { seen: "no" };
 
 /**
  * Advance and settlement as treasury payouts. The engine behind
@@ -291,6 +385,13 @@ export type TreasuryPaymentAdapterInput = {
  * `signTx(cbor, true)`), `collectSignatures` puts the witnesses together, and
  * `submit` takes the result. If anything about the payment changes, build
  * again: the new body has a new txId and every signer signs again.
+ *
+ * No double payment on retry: every payment is remembered by `paymentId`.
+ * Before sending a transaction again, and before building a payment again,
+ * the adapter looks up the SAME hash on chain. A payment sent but not yet
+ * observed is pending: it cannot be built again until it is confirmed
+ * (`ALREADY_PAID`) or can never land (expired past its validity, or its
+ * treasury input spent by another transaction).
  */
 export class TreasuryPaymentAdapter {
   readonly networkName: string;
@@ -298,6 +399,7 @@ export class TreasuryPaymentAdapter {
   readonly treasury: Treasury;
 
   private readonly input: TreasuryPaymentAdapterInput;
+  private readonly ledger: PaymentLedger;
   private readonly sessions = new Map<string, { session: CoSignSession; request: PaymentRequest }>();
   private connected?: string;
 
@@ -305,6 +407,7 @@ export class TreasuryPaymentAdapter {
     this.input = input;
     this.networkName = input.expected.networkName;
     this.networkMagic = input.expected.networkMagic;
+    this.ledger = input.ledger ?? new MemoryPaymentLedger();
     this.treasury =
       input.treasury ??
       new Treasury({ provider: input.provider, network: input.network, deployment: input.deployment });
@@ -352,6 +455,11 @@ export class TreasuryPaymentAdapter {
     return entry === undefined ? undefined : { ...entry.request };
   }
 
+  /** What the adapter remembers about a payment. */
+  async paymentRecord(paymentId: string): Promise<PaymentRecord | undefined> {
+    return this.ledger.get(paymentId);
+  }
+
   /**
    * Every key that must sign `txId`: the policy's signers (required signers
    * the validator counts) and the payer's input keys.
@@ -362,16 +470,21 @@ export class TreasuryPaymentAdapter {
 
   /**
    * Submit after checking, without sending anything otherwise: the body is
-   * the one built for `txId` (`BODY_CHANGED`), and every required signer's
-   * witness verifies against it (`MISSING_SIGNATURES`). The node still runs
-   * the validator: this is a pre-flight, not the guarantee.
+   * the one built for `txId` (`BODY_CHANGED`), is the payment's current
+   * transaction (`SUPERSEDED`), and every required signer's witness verifies
+   * against it (`MISSING_SIGNATURES`). The node still runs the validator:
+   * this is a pre-flight, not the guarantee.
+   *
+   * A retry (the txId was sent before) first looks the same hash up on
+   * chain: if it is there, nothing is sent again. Sending the same signed
+   * bytes again cannot pay twice: it is the same transaction.
    */
   async submit(tx: SignedTx): Promise<{ txRef: string; status: "submitted" }> {
     this.assertConnected();
     if (tx.txId.startsWith("mock:")) {
       throw new AdapterError("MOCK_TX_REJECTED", "a mock transaction cannot be submitted to a real network");
     }
-    const { session } = this.sessionOf(tx.txId);
+    const { session, request } = this.sessionOf(tx.txId);
     let hash: string;
     try {
       hash = resolveTxHash(tx.cbor);
@@ -384,40 +497,91 @@ export class TreasuryPaymentAdapter {
         got: hash,
       });
     }
+    const record = await this.ledger.get(request.paymentId);
+    if (record === undefined || record.txRef !== tx.txId) {
+      throw new AdapterError("SUPERSEDED", "the payment was built again; sign and send its current transaction", {
+        paymentId: request.paymentId,
+        current: record?.txRef,
+      });
+    }
+    if (record.state === "confirmed") return { txRef: record.txRef, status: "submitted" };
+    if (record.state === "failed") {
+      throw new AdapterError("SUBMIT_FAILED", "this transaction can never land; build the payment again", {
+        txRef: record.txRef,
+      });
+    }
     const signed = new Set(await signedKeyHashes(tx.cbor));
     const missing = this.requiredSignersOf(tx.txId).filter((k) => !signed.has(k));
     if (missing.length > 0) {
       throw new AdapterError("MISSING_SIGNATURES", "required signers have not signed; nothing was sent", { missing });
     }
-    await session.addSigned(tx.cbor);
+
+    if (record.state === "sent") {
+      // A retry: look the same hash up before sending anything again.
+      const seen = await this.lookup(record.txRef);
+      if (seen.seen !== "no") {
+        await this.settle(record, seen);
+        return { txRef: record.txRef, status: "submitted" };
+      }
+    }
+
+    if (session.built.missing.length > 0) await session.addSigned(tx.cbor);
+    // Recorded as sent BEFORE sending: an error may hide a delivery.
+    await this.ledger.set({ ...record, state: "sent" });
     try {
       await session.submit();
     } catch (err) {
-      throw new AdapterError("SUBMIT_FAILED", "the network refused the transaction", { cause: String(err) });
+      const seen = await this.lookup(record.txRef);
+      if (seen.seen !== "no") {
+        await this.settle({ ...record, state: "sent" }, seen);
+        return { txRef: record.txRef, status: "submitted" };
+      }
+      throw new AdapterError("SUBMIT_FAILED", "the network did not take the transaction; retry submit (same hash is checked first)", {
+        txRef: record.txRef,
+        cause: String(err),
+      });
     }
     return { txRef: session.bodyHash, status: "submitted" };
   }
 
   /**
-   * Wait for the chain: `confirmed` once the provider reports the transaction
-   * in a block with its scripts valid; `failed` if it reports it with
-   * `validContract: false` (collateral taken) or has not seen it within
-   * `confirmTimeoutMs`. A `failed` after the timeout means "not observed",
-   * not "rejected": the UI keeps the payment `submitted` and may call again.
-   * Spec §8: no settlement is declared before `confirmed`.
+   * Wait for the chain, up to `confirmTimeoutMs`:
+   * - `confirmed` once the transaction is observed in a block, scripts valid;
+   * - `failed` only when it can never land: observed with
+   *   `validContract: false`, expired past its validity, or its treasury
+   *   input spent by another transaction;
+   * - otherwise it throws `AdapterError("PENDING")`: sent and not observed
+   *   yet. The payment stays `submitted` (spec §8: no settlement before
+   *   `confirmed`); call `confirm` again later. A pending payment cannot be
+   *   built again, so a retry never pays twice.
+   *
+   * (The interface's `status` has no "pending" value; adding it is proposed
+   * for spec 1.1.0 and not applied: see off-chain/API.md §7.)
    */
   async confirm(txRef: string): Promise<{ txRef: string; status: "confirmed" | "failed"; blockHeight?: number }> {
     if (txRef.startsWith("mock:")) return { txRef, status: "failed" };
+    const record = await this.recordOf(txRef);
     const deadline = Date.now() + (this.input.confirmTimeoutMs ?? 120_000);
     for (;;) {
-      try {
-        const info = await this.input.provider.fetchTxInfo(txRef);
-        if ((info as { validContract?: boolean }).validContract === false) return { txRef, status: "failed" };
-        return { txRef, status: "confirmed", ...(info.blockHeight !== undefined ? { blockHeight: info.blockHeight } : {}) };
-      } catch {
-        // not seen yet
+      const seen = await this.lookup(txRef);
+      if (seen.seen === "confirmed") {
+        if (record) await this.settle(record, seen);
+        return { txRef, status: "confirmed", ...(seen.blockHeight !== undefined ? { blockHeight: seen.blockHeight } : {}) };
       }
-      if (Date.now() >= deadline) return { txRef, status: "failed" };
+      if (seen.seen === "invalid") {
+        if (record) await this.settle(record, seen);
+        return { txRef, status: "failed" };
+      }
+      if (record && (await this.canNeverLand(record))) {
+        await this.ledger.set({ ...record, state: "failed" });
+        return { txRef, status: "failed" };
+      }
+      if (Date.now() >= deadline) {
+        throw new AdapterError("PENDING", "sent and not observed on chain yet; keep it submitted and confirm again later", {
+          txRef,
+          validUntil: record?.validUntil,
+        });
+      }
       await new Promise((r) => setTimeout(r, 3000));
     }
   }
@@ -425,21 +589,134 @@ export class TreasuryPaymentAdapter {
   private async build(input: PaymentRequest, kind: PaymentRequest["kind"]): Promise<UnsignedTx> {
     this.assertConnected();
     const { lovelace } = validatePaymentRequest(input, kind);
+    await this.assertNotPaid(input.paymentId);
     const signers = [...this.input.signers[kind]];
+    const validUntil = (await this.now()) + (this.input.paymentTtlMs ?? 2 * 60 * 60 * 1000);
+    let session: CoSignSession;
     try {
-      const session = await this.treasury.buildSpend({
+      session = await this.treasury.buildSpend({
         payer: this.input.wallet,
         signers,
         payoutAddress: input.destination,
         payoutLovelace: lovelace,
         memo: paymentMemo(input),
+        validUntil,
       });
-      this.sessions.set(session.bodyHash, { session, request: { ...input } });
-      return { txId: session.bodyHash, cbor: session.partialTx };
     } catch (err) {
       if (err instanceof TreasuryError) throw err;
       throw new AdapterError("INVALID_REQUEST", "the payment could not be built", { cause: String(err) });
     }
+    const walletIn = session.built.inputs.find((u) =>
+      Object.keys(u.value).some((unit) => unit === this.treasury.scripts.walletUnit),
+    )!;
+    this.sessions.set(session.bodyHash, { session, request: { ...input } });
+    await this.ledger.set({
+      paymentId: input.paymentId,
+      kind,
+      txRef: session.bodyHash,
+      state: "built",
+      walletInput: { txHash: walletIn.txHash, outputIndex: walletIn.outputIndex },
+      validUntil,
+    });
+    return { txId: session.bodyHash, cbor: session.partialTx };
+  }
+
+  /**
+   * Refuses to build a payment that is paid or may still be paid. A payment
+   * sent before is looked up by its hash first.
+   */
+  private async assertNotPaid(paymentId: string): Promise<void> {
+    const record = await this.ledger.get(paymentId);
+    if (record === undefined || record.state === "built" || record.state === "failed") return;
+    if (record.state === "sent") {
+      const seen = await this.lookup(record.txRef);
+      if (seen.seen !== "no") {
+        await this.settle(record, seen);
+        if (seen.seen === "invalid") return;
+      } else if (await this.canNeverLand(record)) {
+        await this.ledger.set({ ...record, state: "failed" });
+        return;
+      } else {
+        throw new AdapterError("PAYMENT_PENDING", "this payment was sent and is not observed yet; confirm it before building it again", {
+          paymentId,
+          txRef: record.txRef,
+          validUntil: record.validUntil,
+        });
+      }
+    }
+    const now = await this.ledger.get(paymentId);
+    throw new AdapterError("ALREADY_PAID", "this payment is confirmed on chain", {
+      paymentId,
+      txRef: now?.txRef ?? record.txRef,
+    });
+  }
+
+  /** The same hash, looked up on chain. */
+  private async lookup(txRef: string): Promise<TxSeen> {
+    try {
+      const info = await this.input.provider.fetchTxInfo(txRef);
+      if ((info as { validContract?: boolean }).validContract === false) return { seen: "invalid" };
+      return { seen: "confirmed", ...(info.blockHeight !== undefined ? { blockHeight: info.blockHeight } : {}) };
+    } catch {
+      return { seen: "no" };
+    }
+  }
+
+  private async settle(record: PaymentRecord, seen: TxSeen): Promise<void> {
+    if (seen.seen === "confirmed") {
+      await this.ledger.set({
+        ...record,
+        state: "confirmed",
+        ...(seen.blockHeight !== undefined ? { blockHeight: seen.blockHeight } : {}),
+      });
+    } else if (seen.seen === "invalid") {
+      await this.ledger.set({ ...record, state: "failed" });
+    }
+  }
+
+  /**
+   * True only when a transaction not on chain can never get there: the chain
+   * is past its validity, or the treasury UTxO it spends was spent by another
+   * transaction (only one payout can spend it). Conservative otherwise.
+   */
+  private async canNeverLand(record: PaymentRecord): Promise<boolean> {
+    if ((await this.now()) > record.validUntil + EXPIRY_MARGIN_MS) {
+      // Expired: look the hash up once more, in case it landed just in time.
+      return (await this.lookup(record.txRef)).seen === "no";
+    }
+    try {
+      const atWallet = await this.input.provider.fetchAddressUTxOs(this.treasury.scripts.walletAddress);
+      const unspent = atWallet.some(
+        (u) => u.input.txHash === record.walletInput.txHash && u.input.outputIndex === record.walletInput.outputIndex,
+      );
+      if (unspent) return false;
+      // Spent: by this transaction (not indexed yet) or by another one.
+      return (await this.lookup(record.txRef)).seen === "no";
+    } catch {
+      return false;
+    }
+  }
+
+  private async recordOf(txRef: string): Promise<PaymentRecord | undefined> {
+    const entry = this.sessions.get(txRef);
+    if (entry === undefined) return undefined;
+    const record = await this.ledger.get(entry.request.paymentId);
+    return record?.txRef === txRef ? record : undefined;
+  }
+
+  private async now(): Promise<number> {
+    if (this.input.chainTime) return this.input.chainTime();
+    const get = (this.input.provider as { get?: (path: string) => Promise<{ time?: unknown }> }).get;
+    if (typeof get === "function") {
+      try {
+        const block = await get.call(this.input.provider, "blocks/latest");
+        const t = Number(block?.time);
+        if (Number.isFinite(t) && t > 0) return t * 1000;
+      } catch {
+        // fall back to the local clock
+      }
+    }
+    return Date.now();
   }
 
   private sessionOf(txId: string) {

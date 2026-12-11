@@ -2,6 +2,7 @@ import {
   type BuiltTx,
   deserializeAddress,
   message,
+  validity,
   deserializeDatum,
   type NetworkInput,
   networkConfig,
@@ -597,6 +598,11 @@ export class Treasury {
      * chain data: never put personal data or secrets in it.
      */
     memo?: readonly string[];
+    /**
+     * Latest POSIX time (ms) the payout is valid at. Past it the ledger
+     * refuses the body, so a payout not seen on chain by then never will be.
+     */
+    validUntil?: number;
   }): Promise<CoSignSession> {
     const [{ utxo: configUtxo, state }, walletUtxo] = await Promise.all([
       this.fetchConfig(),
@@ -612,8 +618,11 @@ export class Treasury {
       });
     }
     const parts = await this.spendPartsUnchecked({ ...args, walletUtxo, configUtxo });
-    const withMemo = args.memo === undefined ? parts : [...parts, message({ text: args.memo })];
-    const built = await this.builder.build(withMemo, { payer: args.payer });
+    const extra = [
+      ...(args.memo === undefined ? [] : [message({ text: args.memo })]),
+      ...(args.validUntil === undefined ? [] : [validity({ until: args.validUntil })]),
+    ];
+    const built = await this.builder.build([...parts, ...extra], { payer: args.payer });
     assertSpendMatches(built, {
       walletAddress: this.scripts.walletAddress,
       walletUnit: this.scripts.walletUnit,

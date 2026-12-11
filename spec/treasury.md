@@ -156,7 +156,14 @@ ledger antes de cualquier script.
 - I3: un pago del adaptador paga exactamente `amountTAda` a `destination` y nada
   más sale de la wallet (app; el validador no lo garantiza).
 - I4: el `txRef` informado es el hash del cuerpo que firmaron todos (app).
-- I5: el modo `mock` nunca devuelve `networkName: "preprod"` ni envía nada a una
+- I5: un reintento no duplica un pago: antes de reenviar o reconstruir, el
+  adaptador consulta el mismo hash; un pago enviado y no visto no se
+  reconstruye hasta que es `failed` (app). En cadena, además, dos payouts
+  construidos sobre el mismo UTxO de la tesorería se excluyen: solo uno puede
+  gastarlo (ledger).
+- I6: cada payout tiene validez acotada (`validUntil`, 2 h por defecto), así
+  que «pendiente» termina: entra antes de ese límite o no entra nunca.
+- I7: el modo `mock` nunca devuelve `networkName: "preprod"` ni envía nada a una
   red; el adaptador real rechaza txRefs `mock:` (app).
 
 ## 9. Riesgos abiertos
@@ -172,14 +179,17 @@ ledger antes de cualquier script.
 - **Sin `fee_cap`**: un pagador malicioso podría inflar la fee; acota la
   revisión del cuerpo y el saldo del pagador.
 - **Librería beta**: posibles cambios incompatibles entre `v0.x`.
-- `confirm()` espera hasta `confirmTimeoutMs` (120 s por defecto); si el
-  proveedor no ve la transacción en ese plazo devuelve `failed`, que ahí
-  significa «no observada», no «rechazada». Ver `off-chain/API.md` §5.
+- `confirm()` espera hasta `confirmTimeoutMs` (120 s); si no ve la
+  transacción la deja **pendiente** (`AdapterError` `PENDING`), no fallida.
+  `failed` solo cuando ya no puede entrar a la cadena (scripts fallidos,
+  validez vencida, o el UTxO de la tesorería gastado por otra transacción).
+  La interfaz no tiene `pending`: se propone para la spec `1.1.0`
+  (`off-chain/API.md` §7).
 
 ## 10. Evidencias
 
 - `aiken check`: 22 checks (7 gift card + 15 umbral), 0 errores.
-- Offline: `treasury.test.ts` 18/18, `cardano-adapter.test.ts` 16/16.
+- Offline: `treasury.test.ts` 18/18, `cardano-adapter.test.ts` 23/23 (incluye reintentos y pendiente).
 - Devnet Yaci: [`../evidence/treasury-yaci-devnet.json`](../evidence/treasury-yaci-devnet.json)
   y [`../evidence/adapter-yaci-devnet.json`](../evidence/adapter-yaci-devnet.json).
   **No son evidencia Preprod.**

@@ -137,6 +137,11 @@ async function actor(fetcher: OfflineFetcher): Promise<Actor> {
  * the connected one: it pays fees and is a signer of both.
  */
 async function setup(options: { magic?: number | (() => Promise<number>) } = {}) {
+  /** The chain as the adapter sees it: transactions in blocks, and the clock. */
+  const onChain = new Map<string, { hash: string; blockHeight: number; validContract?: boolean }>();
+  const clock = { now: Date.now() };
+  /** Make the next `submitTx` calls throw after recording (a lost answer). */
+  const network = { failNext: 0 };
   const fetcher = new OfflineFetcher("preprod");
   const [producer, reviewer, consignee, carrier, admin] = [
     await actor(fetcher),
@@ -187,7 +192,19 @@ async function setup(options: { magic?: number | (() => Promise<number>) } = {})
   fetcher.addUTxOs(utxos);
   const sent: string[] = [];
   const chain = Object.assign(fetcher, {
-    submitTx: async (tx: string) => (sent.push(tx), resolveTxHash(tx)),
+    submitTx: async (tx: string) => {
+      sent.push(tx);
+      if (network.failNext > 0) {
+        network.failNext--;
+        throw new Error("socket hang up");
+      }
+      return resolveTxHash(tx);
+    },
+    fetchTxInfo: async (hash: string) => {
+      const info = onChain.get(hash);
+      if (info === undefined) throw new Error("404 not found");
+      return info;
+    },
   });
   const builder = new TxBuilder({
     network: "preprod",
@@ -207,11 +224,17 @@ async function setup(options: { magic?: number | (() => Promise<number>) } = {})
     },
     treasury,
     confirmTimeoutMs: 0,
+    chainTime: async () => clock.now,
     fetchNetworkMagic: typeof magic === "function" ? magic : async () => magic,
   });
   const req = (kind: PaymentRequest["kind"], o: Partial<PaymentRequest> = {}) =>
     request(kind, { destination: carrier.address, ...o });
-  return { adapter, producer, reviewer, consignee, carrier, admin, deployment, scripts, sent, req, chain, treasury };
+  /** Put a transaction in a block. */
+  const include = (hash: string, blockHeight = 100) => onChain.set(hash, { hash, blockHeight });
+  return {
+    adapter, producer, reviewer, consignee, carrier, admin, deployment, scripts, sent, req, chain, treasury,
+    onChain, include, clock, network,
+  };
 }
 
 /** What a CIP-30 wallet returns for `signTx(cbor, true)`: a witness set. */
@@ -350,20 +373,159 @@ describe("PreprodCardanoAdapter: payments", () => {
     await expectCode(engine.buildAdvance(f.req("advance")), "THRESHOLD_NOT_MET");
   });
 
-  it("reports confirmed only when the provider shows the transaction in a block", async () => {
+  it("reports confirmed in a block, failed for failed scripts, and pending (not failed) when unseen", async () => {
     const f = await setup();
-    const infos: Record<string, unknown> = {
-      [H(20)]: { hash: H(20), blockHeight: 1234 },
-      [H(21)]: { hash: H(21), blockHeight: 1235, validContract: false },
-    };
-    Object.assign(f.chain, {
-      fetchTxInfo: async (hash: string) => {
-        if (!(hash in infos)) throw new Error("not found");
-        return infos[hash];
-      },
-    });
+    f.include(H(20), 1234);
+    f.onChain.set(H(21), { hash: H(21), blockHeight: 1235, validContract: false });
     expect(await f.adapter.confirm(H(20))).toEqual({ txRef: H(20), status: "confirmed", blockHeight: 1234 });
     expect((await f.adapter.confirm(H(21))).status).toBe("failed");
-    expect((await f.adapter.confirm(H(22))).status).toBe("failed");
+    await expectCode(f.adapter.confirm(H(22)), "PENDING");
+  });
+});
+
+// ─────────────────────────── retries and pending ───────────────────────────
+
+/** Distinct transactions (by body hash) that reached the network. */
+const distinct = (sent: string[]) => new Set(sent.map((tx) => resolveTxHash(tx)));
+
+/** Lovelace paid to `address` by the distinct transactions sent. */
+async function paidTo(sent: string[], address: string, f: Awaited<ReturnType<typeof setup>>) {
+  let total = 0n;
+  const seen = new Set<string>();
+  for (const tx of sent) {
+    const hash = resolveTxHash(tx);
+    if (seen.has(hash)) continue;
+    seen.add(hash);
+    const built = await f.treasury.builder.fromCbor(tx);
+    for (const o of built.outputs) if (o.address === address) total += o.value.lovelace ?? 0n;
+  }
+  return total;
+}
+
+async function signedAdvance(f: Awaited<ReturnType<typeof setup>>, overrides: Partial<PaymentRequest> = {}) {
+  const unsigned = await f.adapter.buildAdvance(f.req("advance", overrides));
+  const signed = await collectSignatures(
+    unsigned,
+    await witnessOf(f.producer, unsigned.cbor),
+    await witnessOf(f.reviewer, unsigned.cbor),
+  );
+  return { unsigned, signed };
+}
+
+describe("PreprodCardanoAdapter: a retry never pays twice", () => {
+  it("bounds every payment's validity, so pending cannot last forever", async () => {
+    const f = await setup();
+    await f.adapter.connect();
+    const { unsigned } = await signedAdvance(f);
+    const record = await f.adapter.engine.paymentRecord("PAY-ADV-DEMO-001");
+    expect(record).toMatchObject({ state: "built", txRef: unsigned.txId, kind: "advance" });
+    expect(record!.validUntil).toBe(f.clock.now + 2 * 60 * 60 * 1000);
+    const built = await f.treasury.builder.fromCbor(unsigned.cbor);
+    expect(built.validity?.invalidHereafter).toBeGreaterThan(0);
+  });
+
+  it("looks the same hash up before sending again: one payout, whatever the retries", async () => {
+    const f = await setup();
+    await f.adapter.connect();
+    const { unsigned, signed } = await signedAdvance(f);
+
+    // 1st attempt: the bytes leave, the answer is lost.
+    f.network.failNext = 1;
+    await expectCode(f.adapter.submit(signed), "SUBMIT_FAILED");
+    expect(f.sent).toHaveLength(1);
+    expect((await f.adapter.engine.paymentRecord("PAY-ADV-DEMO-001"))?.state).toBe("sent");
+
+    // 2nd attempt, not on chain yet: the SAME transaction is sent again (it cannot pay twice).
+    expect(await f.adapter.submit(signed)).toEqual({ txRef: unsigned.txId, status: "submitted" });
+    expect(f.sent).toHaveLength(2);
+    expect(distinct(f.sent)).toEqual(new Set([unsigned.txId]));
+
+    // It lands. 3rd attempt: the hash is found, nothing is sent.
+    f.include(unsigned.txId, 777);
+    expect(await f.adapter.submit(signed)).toEqual({ txRef: unsigned.txId, status: "submitted" });
+    expect(f.sent).toHaveLength(2);
+
+    // Building the payment again is refused: it is paid.
+    await expect(f.adapter.buildAdvance(f.req("advance"))).rejects.toMatchObject({
+      code: "ALREADY_PAID",
+      details: { txRef: unsigned.txId },
+    });
+    expect(await f.adapter.confirm(unsigned.txId)).toEqual({ txRef: unsigned.txId, status: "confirmed", blockHeight: 777 });
+    expect(await paidTo(f.sent, f.carrier.address, f)).toBe(30n * ADA);
+  });
+
+  it("leaves an unseen payment pending, not failed, and refuses to build it again", async () => {
+    const f = await setup();
+    await f.adapter.connect();
+    const { unsigned, signed } = await signedAdvance(f);
+    await f.adapter.submit(signed);
+
+    await expect(f.adapter.confirm(unsigned.txId)).rejects.toMatchObject({
+      code: "PENDING",
+      details: { txRef: unsigned.txId },
+    });
+    expect((await f.adapter.engine.paymentRecord("PAY-ADV-DEMO-001"))?.state).toBe("sent");
+
+    // A retry from the UI (build + sign + send again) must not create a 2nd payout.
+    await expectCode(f.adapter.buildAdvance(f.req("advance")), "PAYMENT_PENDING");
+    expect(distinct(f.sent)).toEqual(new Set([unsigned.txId]));
+
+    // It lands later: confirmed, and still a single payout.
+    f.include(unsigned.txId);
+    expect((await f.adapter.confirm(unsigned.txId)).status).toBe("confirmed");
+    await expectCode(f.adapter.buildAdvance(f.req("advance")), "ALREADY_PAID");
+    expect(await paidTo(f.sent, f.carrier.address, f)).toBe(30n * ADA);
+  });
+
+  it("only after the validity has passed unseen is it failed and may be built again", async () => {
+    const f = await setup();
+    await f.adapter.connect();
+    const first = await signedAdvance(f);
+    await f.adapter.submit(first.signed);
+    await expectCode(f.adapter.confirm(first.unsigned.txId), "PENDING");
+
+    f.clock.now += 2 * 60 * 60 * 1000 + 6 * 60 * 1000; // past validUntil + margin
+    expect((await f.adapter.confirm(first.unsigned.txId)).status).toBe("failed");
+
+    const second = await signedAdvance(f);
+    expect(second.unsigned.txId).not.toBe(first.unsigned.txId);
+    // The expired body can no longer be sent through the adapter.
+    await expectCode(f.adapter.submit(first.signed), "SUPERSEDED");
+    expect((await f.adapter.submit(second.signed)).txRef).toBe(second.unsigned.txId);
+    expect(distinct(f.sent)).toEqual(new Set([first.unsigned.txId, second.unsigned.txId]));
+  });
+
+  it("is failed for good when another transaction spent the treasury input it needs", async () => {
+    const f = await setup();
+    await f.adapter.connect();
+    const { unsigned, signed } = await signedAdvance(f);
+    await f.adapter.submit(signed);
+    const walletAddress = f.scripts.walletAddress;
+    const fetchAddressUTxOs = f.chain.fetchAddressUTxOs.bind(f.chain);
+    Object.assign(f.chain, {
+      fetchAddressUTxOs: async (address: string, asset?: string) =>
+        address === walletAddress ? [] : fetchAddressUTxOs(address, asset),
+    });
+    expect((await f.adapter.confirm(unsigned.txId)).status).toBe("failed");
+  });
+});
+
+describe("MockCardanoAdapter: retries", () => {
+  it("sends a payment once however often it is submitted", async () => {
+    const mock = new MockCardanoAdapter();
+    const tx = await mock.buildAdvance(request("advance"));
+    await mock.submit(tx);
+    await mock.submit(tx);
+    expect(mock.sends.get(tx.txId)).toBe(1);
+    await expectCode(mock.buildAdvance(request("advance")), "PAYMENT_PENDING");
+    expect((await mock.confirm(tx.txId)).status).toBe("confirmed");
+    await expectCode(mock.buildAdvance(request("advance")), "ALREADY_PAID");
+  });
+
+  it("can simulate a pending payment for the UI", async () => {
+    const mock = new MockCardanoAdapter({ pendingPaymentIds: ["PAY-SET-DEMO-001"] });
+    const tx = await mock.buildSettlement(request("settlement"));
+    await mock.submit(tx);
+    await expectCode(mock.confirm(tx.txId), "PENDING");
   });
 });

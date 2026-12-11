@@ -156,6 +156,24 @@ export async function runAdapterE2E(input: {
       txHash: sent.txRef,
       detail: seen.blockHeight !== undefined ? `block ${seen.blockHeight}` : undefined,
     });
+
+    // Retries after confirmation: the same hash is found, nothing is paid again.
+    const again = await adapter.submit(signed);
+    if (again.txRef !== sent.txRef) throw new Error(`${kind}: a retry produced another transaction`);
+    try {
+      kind === "advance" ? await adapter.buildAdvance(req) : await adapter.buildSettlement(req);
+      throw new Error(`${kind}: a paid payment was built again`);
+    } catch (err) {
+      if (!(err instanceof AdapterError) || err.code !== "ALREADY_PAID") throw err;
+    }
+    record({
+      step: `${kind}: retry (submit again + build again)`,
+      outcome: "rejected",
+      rejectedBy: "client",
+      txHash: sent.txRef,
+      detail: "same hash found on chain; build refused ALREADY_PAID; nothing sent",
+    });
+
     return {
       kind,
       paymentId: req.paymentId,
