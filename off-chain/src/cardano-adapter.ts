@@ -315,12 +315,14 @@ export type PaymentRecord = {
   /** The body hash of the payment's current transaction. */
   txRef: string;
   /**
-   * built: not sent yet · sent: handed to the network at least once, not
-   * observed yet · confirmed: observed in a block · failed: can never land
-   * (scripts failed, expired, or its treasury input was spent by another tx).
+   * built: not handed to the provider yet · sending: handed to the provider,
+   * no acknowledgement (the answer may have been lost) · sent: the provider
+   * acknowledged it · confirmed: observed in a block · failed: conclusively
+   * never lands (observed with failed scripts, or expired by the chain's own
+   * clock with the hash still absent). Nothing else makes it failed.
    */
-  state: "built" | "sent" | "confirmed" | "failed";
-  /** The treasury UTxO it spends: only one payout can ever spend it. */
+  state: "built" | "sending" | "sent" | "confirmed" | "failed";
+  /** The treasury UTxO it spends (diagnostics; its absence proves nothing). */
   walletInput: { txHash: string; outputIndex: number };
   /** POSIX ms: the ledger refuses the body after this. */
   validUntil: number;
@@ -479,9 +481,13 @@ export class TreasuryPaymentAdapter {
    * against it (`MISSING_SIGNATURES`). The node still runs the validator:
    * this is a pre-flight, not the guarantee.
    *
-   * A retry (the txId was sent before) first looks the same hash up on
-   * chain: if it is there, nothing is sent again. Sending the same signed
-   * bytes again cannot pay twice: it is the same transaction.
+   * Retries never reach the provider twice for an acknowledged payment:
+   * - the provider already acknowledged a transaction for this `paymentId`
+   *   (`sent`/`confirmed`): the stored txRef is returned, nothing is sent and
+   *   the provider is not called;
+   * - an earlier attempt got no acknowledgement (`sending`): the same hash is
+   *   looked up first; if absent, the SAME signed bytes are sent again (the
+   *   same transaction cannot pay twice).
    */
   async submit(tx: SignedTx): Promise<{ txRef: string; status: "submitted" }> {
     this.assertConnected();
@@ -489,6 +495,10 @@ export class TreasuryPaymentAdapter {
       throw new AdapterError("MOCK_TX_REJECTED", "a mock transaction cannot be submitted to a real network");
     }
     const { session, request } = this.sessionOf(tx.txId);
+    const acked = await this.ledger.get(request.paymentId);
+    if (acked !== undefined && (acked.state === "sent" || acked.state === "confirmed")) {
+      return { txRef: acked.txRef, status: "submitted" };
+    }
     let hash: string;
     try {
       hash = resolveTxHash(tx.cbor);
@@ -508,7 +518,6 @@ export class TreasuryPaymentAdapter {
         current: record?.txRef,
       });
     }
-    if (record.state === "confirmed") return { txRef: record.txRef, status: "submitted" };
     if (record.state === "failed") {
       throw new AdapterError("SUBMIT_FAILED", "this transaction can never land; build the payment again", {
         txRef: record.txRef,
@@ -520,40 +529,50 @@ export class TreasuryPaymentAdapter {
       throw new AdapterError("MISSING_SIGNATURES", "required signers have not signed; nothing was sent", { missing });
     }
 
-    if (record.state === "sent") {
-      // A retry: look the same hash up before sending anything again.
+    if (record.state === "sending") {
+      // No acknowledgement last time: look the same hash up before sending again.
       const seen = await this.lookup(record.txRef);
-      if (seen.seen !== "no") {
+      if (seen.seen === "confirmed") {
         await this.settle(record, seen);
         return { txRef: record.txRef, status: "submitted" };
+      }
+      if (seen.seen === "invalid") {
+        await this.settle(record, seen);
+        throw new AdapterError("SUBMIT_FAILED", "this transaction failed on chain; build the payment again", {
+          txRef: record.txRef,
+        });
       }
     }
 
     if (session.built.missing.length > 0) await session.addSigned(tx.cbor);
-    // Recorded as sent BEFORE sending: an error may hide a delivery.
-    await this.ledger.set({ ...record, state: "sent" });
+    // Recorded BEFORE sending: an error may hide a delivery.
+    const sending: PaymentRecord = { ...record, state: "sending" };
+    await this.ledger.set(sending);
     try {
       await session.submit();
     } catch (err) {
       const seen = await this.lookup(record.txRef);
-      if (seen.seen !== "no") {
-        await this.settle({ ...record, state: "sent" }, seen);
+      if (seen.seen === "confirmed") {
+        await this.settle(sending, seen);
         return { txRef: record.txRef, status: "submitted" };
       }
+      if (seen.seen === "invalid") await this.settle(sending, seen);
       throw new AdapterError("SUBMIT_FAILED", "the network did not take the transaction; retry submit (same hash is checked first)", {
         txRef: record.txRef,
         cause: causeText(err),
       });
     }
+    await this.ledger.set({ ...sending, state: "sent" });
     return { txRef: session.bodyHash, status: "submitted" };
   }
 
   /**
    * Wait for the chain, up to `confirmTimeoutMs`:
    * - `confirmed` once the transaction is observed in a block, scripts valid;
-   * - `failed` only when it can never land: observed with
-   *   `validContract: false`, expired past its validity, or its treasury
-   *   input spent by another transaction;
+   * - `failed` only on conclusive evidence: observed with
+   *   `validContract: false`, or expired by the chain's own clock (validity
+   *   plus margin) with the hash still absent. A treasury UTxO that is gone
+   *   while the hash is not indexed yet is NOT evidence: it stays pending;
    * - otherwise it throws `AdapterError("PENDING")`: sent and not observed
    *   yet. The payment stays `submitted` (spec §8: no settlement before
    *   `confirmed`); call `confirm` again later. A pending payment cannot be
@@ -576,7 +595,7 @@ export class TreasuryPaymentAdapter {
         if (record) await this.settle(record, seen);
         return { txRef, status: "failed" };
       }
-      if (record && (await this.canNeverLand(record))) {
+      if (record && (await this.expiredConclusively(record))) {
         await this.ledger.set({ ...record, state: "failed" });
         return { txRef, status: "failed" };
       }
@@ -627,17 +646,18 @@ export class TreasuryPaymentAdapter {
 
   /**
    * Refuses to build a payment that is paid or may still be paid. A payment
-   * sent before is looked up by its hash first.
+   * sent before is looked up by its hash first, and is built again only on
+   * conclusive evidence that it never lands.
    */
   private async assertNotPaid(paymentId: string): Promise<void> {
     const record = await this.ledger.get(paymentId);
     if (record === undefined || record.state === "built" || record.state === "failed") return;
-    if (record.state === "sent") {
+    if (record.state === "sending" || record.state === "sent") {
       const seen = await this.lookup(record.txRef);
       if (seen.seen !== "no") {
         await this.settle(record, seen);
         if (seen.seen === "invalid") return;
-      } else if (await this.canNeverLand(record)) {
+      } else if (await this.expiredConclusively(record)) {
         await this.ledger.set({ ...record, state: "failed" });
         return;
       } else {
@@ -679,26 +699,16 @@ export class TreasuryPaymentAdapter {
   }
 
   /**
-   * True only when a transaction not on chain can never get there: the chain
-   * is past its validity, or the treasury UTxO it spends was spent by another
-   * transaction (only one payout can spend it). Conservative otherwise.
+   * Conclusive evidence that a transaction not on chain never will be: the
+   * chain's own clock (injected `chainTime`, or the indexer's latest block)
+   * is past its validity plus a margin, and the same hash is still absent.
+   * Without a chain clock there is no conclusion. A spent treasury UTxO is
+   * not evidence: the spender may be this very transaction, not indexed yet.
    */
-  private async canNeverLand(record: PaymentRecord): Promise<boolean> {
-    if ((await this.now()) > record.validUntil + EXPIRY_MARGIN_MS) {
-      // Expired: look the hash up once more, in case it landed just in time.
-      return (await this.lookup(record.txRef)).seen === "no";
-    }
-    try {
-      const atWallet = await this.input.provider.fetchAddressUTxOs(this.treasury.scripts.walletAddress);
-      const unspent = atWallet.some(
-        (u) => u.input.txHash === record.walletInput.txHash && u.input.outputIndex === record.walletInput.outputIndex,
-      );
-      if (unspent) return false;
-      // Spent: by this transaction (not indexed yet) or by another one.
-      return (await this.lookup(record.txRef)).seen === "no";
-    } catch {
-      return false;
-    }
+  private async expiredConclusively(record: PaymentRecord): Promise<boolean> {
+    const now = await this.chainNow();
+    if (now === undefined || now <= record.validUntil + EXPIRY_MARGIN_MS) return false;
+    return (await this.lookup(record.txRef)).seen === "no";
   }
 
   private async recordOf(txRef: string): Promise<PaymentRecord | undefined> {
@@ -733,6 +743,20 @@ export class TreasuryPaymentAdapter {
     }
   }
 
+  /** The chain's time, or undefined when no chain clock is available. */
+  private async chainNow(): Promise<number | undefined> {
+    if (this.input.chainTime) return this.input.chainTime();
+    const get = (this.input.provider as { get?: (path: string) => Promise<{ time?: unknown }> }).get;
+    if (typeof get !== "function") return undefined;
+    try {
+      const t = Number((await get.call(this.input.provider, "blocks/latest"))?.time);
+      return Number.isFinite(t) && t > 0 ? t * 1000 : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Chain time if available, else the local clock (for setting validity only). */
   private async now(): Promise<number> {
     if (this.input.chainTime) return this.input.chainTime();
     const get = (this.input.provider as { get?: (path: string) => Promise<{ time?: unknown }> }).get;

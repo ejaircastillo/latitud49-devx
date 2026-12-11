@@ -108,13 +108,17 @@ identificadores sintéticos y el digest: **nunca** datos personales.
 **Si vence el plazo sin ver la transacción queda pendiente, no fallida.**
 `confirm` espera hasta `confirmTimeoutMs` (120 s); si no la ve, lanza
 `PENDING` con `details.txRef` y `details.validUntil`. Solo devuelve `failed`
-cuando la transacción ya no puede entrar a un bloque:
+con **evidencia concluyente** de que la transacción no entra:
 
 - el nodo la registró con scripts fallidos (`validContract: false`);
-- pasó su validez (`validUntil`) más 5 min de margen y el mismo hash sigue
-  sin aparecer;
-- otra transacción gastó el UTxO de la tesorería que esta necesita (solo un
-  payout puede gastarlo).
+- el reloj de la propia cadena (último bloque del indexador, o `chainTime`
+  inyectado) pasó su validez (`validUntil`) más 5 min de margen y el mismo
+  hash sigue sin aparecer. Sin reloj de la cadena no se concluye nada.
+
+**Que el UTxO de la tesorería haya desaparecido no es evidencia**: quien lo
+gastó puede ser esta misma transacción todavía no indexada. Si el UTxO
+desaparece y el hash aún no figura, el pago sigue enviado y `confirm` sigue
+en `PENDING`; no se reconstruye.
 
 **Validez de cada pago.** `validUntil` = hora de la cadena + `paymentTtlMs`
 (por defecto 2 h, con tope en la mitad del horizonte de pronóstico de la red,
@@ -125,13 +129,17 @@ queda en 150 s. Los firmantes tienen que firmar y enviar dentro de ese plazo;
 si no, el pago se vuelve a construir y se firma de nuevo.
 
 **Reintentos sin doble pago.** El adaptador registra cada pago por
-`paymentId` (`PaymentRecord`: `built` → `sent` → `confirmed` | `failed`):
+`paymentId` (`PaymentRecord`: `built` → `sending` → `sent` → `confirmed` |
+`failed`; `sending` = entregado al proveedor sin acuse, `sent` = con acuse):
 
-- `submit` de un `txId` ya enviado **consulta primero el mismo hash**. Si está
-  en cadena no envía nada; si no, reenvía los **mismos bytes** (misma
-  transacción: no puede pagar dos veces).
-- Si el envío falla sin respuesta clara, el pago queda `sent` y `submit` lanza
-  `SUBMIT_FAILED`; reintentar es seguro por lo anterior.
+- Si el proveedor **ya dio acuse** para ese `paymentId` (`sent` o
+  `confirmed`), `submit` devuelve el **txRef guardado sin llamar al
+  proveedor**: ni reenvío ni consulta. Vale también si llega otro cuerpo del
+  mismo `paymentId`.
+- Si el envío anterior **no tuvo acuse** (`sending`: la respuesta se perdió),
+  `submit` consulta primero el mismo hash; si no figura, reenvía los **mismos
+  bytes** (misma transacción: no puede pagar dos veces) y lanza
+  `SUBMIT_FAILED` si tampoco hay acuse esta vez.
 - `buildAdvance`/`buildSettlement` de un `paymentId` ya enviado también
   consulta el hash: `ALREADY_PAID` si está confirmado, `PAYMENT_PENDING` si
   todavía puede entrar. Solo se puede reconstruir cuando es `failed` (o si

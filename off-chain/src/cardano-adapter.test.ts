@@ -448,14 +448,14 @@ describe("PreprodCardanoAdapter: a retry never pays twice", () => {
     f.network.failNext = 1;
     await expectCode(f.adapter.submit(signed), "SUBMIT_FAILED");
     expect(f.sent).toHaveLength(1);
-    expect((await f.adapter.engine.paymentRecord("PAY-ADV-DEMO-001"))?.state).toBe("sent");
+    expect((await f.adapter.engine.paymentRecord("PAY-ADV-DEMO-001"))?.state).toBe("sending");
 
-    // 2nd attempt, not on chain yet: the SAME transaction is sent again (it cannot pay twice).
+    // 2nd attempt, no acknowledgement before and not on chain yet: the SAME transaction is sent again (it cannot pay twice).
     expect(await f.adapter.submit(signed)).toEqual({ txRef: unsigned.txId, status: "submitted" });
     expect(f.sent).toHaveLength(2);
     expect(distinct(f.sent)).toEqual(new Set([unsigned.txId]));
 
-    // It lands. 3rd attempt: the hash is found, nothing is sent.
+    // That attempt was acknowledged. It lands. 3rd attempt: nothing is sent.
     f.include(unsigned.txId, 777);
     expect(await f.adapter.submit(signed)).toEqual({ txRef: unsigned.txId, status: "submitted" });
     expect(f.sent).toHaveLength(2);
@@ -510,18 +510,73 @@ describe("PreprodCardanoAdapter: a retry never pays twice", () => {
     expect(distinct(f.sent)).toEqual(new Set([first.unsigned.txId, second.unsigned.txId]));
   });
 
-  it("is failed for good when another transaction spent the treasury input it needs", async () => {
+  it("P1: treasury UTxO gone, hash not indexed yet: stays sent and pending, never rebuilt", async () => {
     const f = await setup();
     await f.adapter.connect();
     const { unsigned, signed } = await signedAdvance(f);
     await f.adapter.submit(signed);
+    // The indexer already shows the treasury UTxO spent, but not the transaction.
     const walletAddress = f.scripts.walletAddress;
     const fetchAddressUTxOs = f.chain.fetchAddressUTxOs.bind(f.chain);
     Object.assign(f.chain, {
       fetchAddressUTxOs: async (address: string, asset?: string) =>
         address === walletAddress ? [] : fetchAddressUTxOs(address, asset),
     });
-    expect((await f.adapter.confirm(unsigned.txId)).status).toBe("failed");
+
+    await expect(f.adapter.confirm(unsigned.txId)).rejects.toMatchObject({
+      code: "PENDING",
+      details: { txRef: unsigned.txId },
+    });
+    expect((await f.adapter.engine.paymentRecord("PAY-ADV-DEMO-001"))?.state).toBe("sent");
+    // No rebuild without conclusive evidence, even well inside the validity window.
+    f.clock.now += 60 * 60 * 1000;
+    await expectCode(f.adapter.confirm(unsigned.txId), "PENDING");
+    await expectCode(f.adapter.buildAdvance(f.req("advance")), "PAYMENT_PENDING");
+    expect(f.sent).toHaveLength(1);
+
+    // It was this very transaction: once indexed, confirmed; one payout.
+    f.include(unsigned.txId, 900);
+    expect(await f.adapter.confirm(unsigned.txId)).toEqual({ txRef: unsigned.txId, status: "confirmed", blockHeight: 900 });
+    expect(await paidTo(f.sent, f.carrier.address, f)).toBe(30n * ADA);
+  });
+
+  it("P2: an acknowledged submit returns the stored txRef without calling the provider again", async () => {
+    const f = await setup();
+    await f.adapter.connect();
+    const calls = { submitTx: 0, fetchTxInfo: 0 };
+    const { submitTx, fetchTxInfo } = f.chain;
+    Object.assign(f.chain, {
+      submitTx: async (tx: string) => (calls.submitTx++, submitTx(tx)),
+      fetchTxInfo: async (hash: string) => (calls.fetchTxInfo++, fetchTxInfo(hash)),
+    });
+
+    const { unsigned, signed } = await signedAdvance(f);
+    expect(await f.adapter.submit(signed)).toEqual({ txRef: unsigned.txId, status: "submitted" });
+    expect(calls).toEqual({ submitTx: 1, fetchTxInfo: 0 });
+    expect((await f.adapter.engine.paymentRecord("PAY-ADV-DEMO-001"))?.state).toBe("sent");
+
+    // Retries, even though the transaction is not on chain yet.
+    for (let i = 0; i < 3; i++) {
+      expect(await f.adapter.submit(signed)).toEqual({ txRef: unsigned.txId, status: "submitted" });
+    }
+    expect(calls).toEqual({ submitTx: 1, fetchTxInfo: 0 });
+    expect(f.sent).toHaveLength(1);
+  });
+
+  it("P2: a different body for an acknowledged paymentId gets the stored txRef, not a 2nd send", async () => {
+    const f = await setup();
+    await f.adapter.connect();
+    // Two bodies built for the same payment (the 2nd replaces the 1st before any send).
+    const older = await signedAdvance(f);
+    const current = await signedAdvance(f, { amountTAda: "29.500000" });
+    expect((await f.adapter.submit(current.signed)).txRef).toBe(current.unsigned.txId);
+
+    const submitTx = f.chain.submitTx;
+    let calls = 0;
+    Object.assign(f.chain, { submitTx: async (tx: string) => (calls++, submitTx(tx)) });
+    expect(await f.adapter.submit(older.signed)).toEqual({ txRef: current.unsigned.txId, status: "submitted" });
+    expect(calls).toBe(0);
+    expect(distinct(f.sent)).toEqual(new Set([current.unsigned.txId]));
   });
 });
 
