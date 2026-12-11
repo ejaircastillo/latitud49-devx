@@ -11,7 +11,7 @@
    Collecting all tests scenarios across all modules
       Testing ...
 {
-  "seed": 443434441,
+  "seed": 905006532,
   "summary": {
     "total": 22,
     "passed": 22,
@@ -279,24 +279,24 @@ Bundled 4 validators from blueprint.
  ↓ src/contract.integration.test.ts (1 test | 1 skipped)
  ↓ src/cardano-adapter.integration.test.ts (1 test | 1 skipped)
  ↓ src/treasury.integration.test.ts (1 test | 1 skipped)
- ✓ src/contract.test.ts (3 tests) 89ms
- ✓ src/treasury.test.ts (18 tests) 2306ms
-   ✓ threshold rejection by the validator (phase 2) > rejects 1-of-3 when the app checks are bypassed 469ms
- ✓ src/settings.test.ts (6 tests) 59ms
- ✓ src/cardano-adapter.test.ts (24 tests) 3491ms
-   ✓ PreprodCardanoAdapter: payments > builds the advance as a treasury payout bound to the trip and evidence 702ms
-   ✓ PreprodCardanoAdapter: payments > renews both signatures when the body changes 327ms
+ ✓ src/contract.test.ts (3 tests) 86ms
+ ✓ src/treasury.test.ts (18 tests) 2515ms
+   ✓ threshold rejection by the validator (phase 2) > rejects 1-of-3 when the app checks are bypassed 490ms
+ ✓ src/settings.test.ts (6 tests) 55ms
+ ✓ src/cardano-adapter.test.ts (26 tests) 4046ms
+   ✓ PreprodCardanoAdapter: payments > builds the advance as a treasury payout bound to the trip and evidence 546ms
+   ✓ PreprodCardanoAdapter: payments > renews both signatures when the body changes 380ms
 
  Test Files  4 passed | 3 skipped (7)
-      Tests  51 passed | 3 skipped (54)
-   Start at  04:13:00
-   Duration  4.32s (transform 250ms, setup 0ms, collect 3.72s, tests 5.94s, environment 1ms, prepare 272ms)
+      Tests  53 passed | 3 skipped (56)
+   Start at  05:23:09
+   Duration  4.79s (transform 222ms, setup 0ms, collect 3.80s, tests 6.70s, environment 1ms, prepare 262ms)
 
 ▶ devnet · integration test · Yaci DevKit
 Starting ephemeral Yaci devnet (logs: .yaci-devnet.log) ...
 Waiting for the devnet node, indexer and faucet (up to 150s) ...
 Testing Yaci devnet.
-✓ Indexer serving the chain (latest block: hash=5bbbfdeb863b43c80cdf7c07162476f84eafcbae7c5a2030ef33ca7ed57c2c68, height=33, slot=1824).
+✓ Indexer serving the chain (latest block: hash=26b2aa7216f82ba93ae75a97e1266038f7b1ce2ee61264264b57c67c4c7e988a, height=33, slot=1825).
 ✓ Blueprint loaded: 4 validator(s) ready to deploy against the devnet.
 
 Devnet integration smoke test passed.
@@ -305,63 +305,61 @@ Bundled 4 validators from blueprint.
 
  RUN  v2.1.9 /home/user/latitud49-devx/off-chain
 
- ✓ src/cardano-adapter.test.ts (24 tests) 3915ms
-   ✓ PreprodCardanoAdapter: network > refuses another testnet even though its network id is 0 too 325ms
-   ✓ PreprodCardanoAdapter: payments > builds the advance as a treasury payout bound to the trip and evidence 641ms
-   ✓ PreprodCardanoAdapter: payments > renews both signatures when the body changes 337ms
-   ✓ PreprodCardanoAdapter: a retry never pays twice > only after the validity has passed unseen is it failed and may be built again 463ms
- ✓ src/treasury.test.ts (18 tests) 2188ms
-   ✓ threshold rejection by the validator (phase 2) > rejects 1-of-3 when the app checks are bypassed 449ms
- ✓ src/contract.integration.test.ts (1 test) 374009ms
-   ✓ GiftCard + Settings on a Yaci devnet > redeems only while the protocol is not paused 374009ms
+ ✓ src/cardano-adapter.test.ts (26 tests) 3525ms
+   ✓ PreprodCardanoAdapter: payments > builds the advance as a treasury payout bound to the trip and evidence 437ms
+   ✓ PreprodCardanoAdapter: a retry never pays twice > only after the validity has passed unseen is it failed and may be built again 352ms
+ ✓ src/treasury.test.ts (18 tests) 1845ms
+   ✓ threshold rejection by the validator (phase 2) > rejects 1-of-3 when the app checks are bypassed 376ms
+ ✓ src/contract.integration.test.ts (1 test) 374030ms
+   ✓ GiftCard + Settings on a Yaci devnet > redeems only while the protocol is not paused 374029ms
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ launch config Settings (2-of-3) tx=e0a0ca7e21a3488e3146982c7f59284b7aa22871323467741bc3e9aad9d8406a
+✓ launch config Settings (2-of-3) tx=b96f310602f53377f161178eca16eea135f49ccf8e3c7f1949515a5f53d4b474
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ mint treasury wallet tx=28ed28c31e3e57e2a00c63d5784b061877c5a01543d57f0c2169db728bcf1deb
+✓ mint treasury wallet tx=f6b7eccc90d1d37a72ad6ff87a9d8588bc9ded079aa2ea065068bb1d4e8a6e9b
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ deposit the freight (producer) tx=6e5219dcec2b13d5d5b42e43f05552a5eb140f9a4567c14533ccccfe96395a97
+✓ deposit the freight (producer) tx=8335f10dc171a6d82b7a79294fa15c8b878e48f6ec795214a4f651914ea65357
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-connected: yaci-devnet (magic 42) as addr_test1qp87w85lkjpx0pq6zal59q8grdgzwysqhqlc8z29c2hku2x6phx38kwtadde5g5wz443mkd4pephtxdtf0nrlm8vwc5q9yy2ex
+connected: yaci-devnet (magic 42) as addr_test1qphgu72y6mlh3ftt005m2566u3qvw55qvtcz5u3ljgsmfh2j46v6rz2tmkhxe7hhdd3rky5e8h37cvnln906qklf7suqjlmjww
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
 ✗ advance: producer only [rejected by client]
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ advance: submitted tx=16505ef82cbe9ac432c6e0a998977344dabf315350b86b2dd6523d28a56b0d77
+✓ advance: submitted tx=2978994243da9719254066a9db82c502ea2b0c9fccd995329a7bcd302e2d89bf
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ advance: confirmed tx=16505ef82cbe9ac432c6e0a998977344dabf315350b86b2dd6523d28a56b0d77
-✗ advance: retry (submit again + build again) tx=16505ef82cbe9ac432c6e0a998977344dabf315350b86b2dd6523d28a56b0d77 [rejected by client]
+✓ advance: confirmed tx=2978994243da9719254066a9db82c502ea2b0c9fccd995329a7bcd302e2d89bf
+✗ advance: retry (submit again + build again) tx=2978994243da9719254066a9db82c502ea2b0c9fccd995329a7bcd302e2d89bf [rejected by client]
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
 ✗ settlement: producer only [rejected by client]
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ settlement: submitted tx=af70268c2407125b85d89dd77dcacf735478aaf5e930850c799c6d0c6ff370a6
+✓ settlement: submitted tx=cb682335b28aa5353f8bb5c9707a2b3c13d7b4dda769b9ac15780075b9df66a9
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ settlement: confirmed tx=af70268c2407125b85d89dd77dcacf735478aaf5e930850c799c6d0c6ff370a6
-✗ settlement: retry (submit again + build again) tx=af70268c2407125b85d89dd77dcacf735478aaf5e930850c799c6d0c6ff370a6 [rejected by client]
+✓ settlement: confirmed tx=cb682335b28aa5353f8bb5c9707a2b3c13d7b4dda769b9ac15780075b9df66a9
+✗ settlement: retry (submit again + build again) tx=cb682335b28aa5353f8bb5c9707a2b3c13d7b4dda769b9ac15780075b9df66a9 [rejected by client]
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ close wallet (admin) tx=4e23aaa1fc56c0176f92aaf6f337351a3b4681801ca9d4129fffe642f83fd7ea
+✓ close wallet (admin) tx=96b2a209f989ee7b89b8d4f06f09f3b6d35580d04e6b457f0b9e82494442158c
 
 stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
-✓ close config (admin) tx=db5f1ee226cf7bc71b645bb0e2d0573aeb7d723f2e4f8f89ae187b3ec99b881c
+✓ close config (admin) tx=00c68d9df84f15c252a896ead6b32026bd2706348355ac5764ffc55f3442fca4
 
- ✓ src/cardano-adapter.integration.test.ts (1 test) 19947ms
-   ✓ Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes 19946ms
+ ✓ src/cardano-adapter.integration.test.ts (1 test) 20071ms
+   ✓ Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes 20070ms
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ launch config Settings (2-of-3) tx=cca58d6ee9c73dcf286afa48fc1d8ec963ced1a8cf8d76a49bbea77297a8d186
-
-stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ mint treasury wallet (admin) tx=4331f0b7dc57a0f316a5cce71222b240ead95477fd34d4498e0c45644a6d3018
+✓ launch config Settings (2-of-3) tx=bd508ddfba7554427414173448d034f2de48c12a370ae8d61ffd13f575f03d51
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ deposit 20 ADA (member C) tx=2d6ae47b211523b9593051c3dcc5985d937975743d851893f3de32a7d684176c
+✓ mint treasury wallet (admin) tx=3e718d48ae5efbe68373318884ef3087f10396681f1666e8b019b8f3621e52f2
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ deposit 20 ADA (member C) tx=fa19b7621b6983483090a43a28580d2e2ba20bf373cf6d9ff16286f6203fd5be
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
 ✗ spend 1-of-3: app pre-flight [rejected by app]
@@ -379,38 +377,38 @@ stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) o
 ✗ spend 2-of-3 signed by A only: ledger (missing witness) [rejected by ledger]
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ spend 2-of-3, A+B over the same body tx=af61253b816cf2d46ac9063c066dab8208674e886ca83bbe4129d16662cf4e55
+✓ spend 2-of-3, A+B over the same body tx=4ba62df61b8d83a3720cfc8a4d69aa1f7bc697d47e546721aaa356cb2f63729e
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
 ✗ renewal: A's signature on the old body refused [rejected by app]
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ renewal: A+C re-signed the new body tx=3ceddc26a5a233bbdfacc97d9c138abd832a6d3dfc326306609f20b7d15b8efe
+✓ renewal: A+C re-signed the new body tx=5055a474f74e9244077284cca58f3d1e1d27a6033174f159d4373b0d4fdc2859
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ propose config 3-of-3 (admin) tx=704a2a9c71145889c1bb29948fff1c5386ce9a8ffbd8ece3502c3a7e7104e41c
+✓ propose config 3-of-3 (admin) tx=2561acf18e2d338868c50e32a4841658887027696b364bac4eb4f922f89f661a
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ apply config 3-of-3 (admin) tx=4048b2f0eda8d9ca31d3cb18dad5b3839aaaf98e814cbb8c6ac579c27da6c8bc
+✓ apply config 3-of-3 (admin) tx=063735fe2d3844089edc4d4579403f4c9f8a387d53807ef6eba23786d9103ee7
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
 ✗ spend 2 signers under 3-of-3: validator [rejected by validator]
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ close wallet (admin; released 12500000 lovelace) tx=480bb635b9491e24921f352183b11224cfbfa7e6b099f1d3c87ccc18ec8485b2
+✓ close wallet (admin; released 12500000 lovelace) tx=5c1334bc65b76071f75f3ca190fc5317d5ffc5e16b4630c4eecc850be7458bdd
 
 stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
-✓ close config Settings (admin) tx=d7354d82e86c4703f3da9bf7de09a6aa25496cb64d95590dd6c19a46d1d277b6
+✓ close config Settings (admin) tx=1e94faf2acf3025468aaf1d09ddd282c7cb4a2f125406400e34efbc1b4cf57c6
 
- ✓ src/treasury.integration.test.ts (1 test) 203993ms
-   ✓ Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end 203993ms
- ✓ src/contract.test.ts (3 tests) 68ms
- ✓ src/settings.test.ts (6 tests) 56ms
+ ✓ src/treasury.integration.test.ts (1 test) 203688ms
+   ✓ Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end 203688ms
+ ✓ src/contract.test.ts (3 tests) 100ms
+ ✓ src/settings.test.ts (6 tests) 59ms
 
  Test Files  7 passed (7)
-      Tests  54 passed (54)
-   Start at  04:13:32
-   Duration  608.60s (transform 212ms, setup 0ms, collect 3.41s, tests 604.18s, environment 1ms, prepare 267ms)
+      Tests  56 passed (56)
+   Start at  05:23:43
+   Duration  607.49s (transform 178ms, setup 0ms, collect 3.25s, tests 603.32s, environment 1ms, prepare 263ms)
 
 Tearing down the ephemeral devnet ...
   ✓  All tests passed  

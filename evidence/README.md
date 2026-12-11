@@ -11,7 +11,7 @@ direcciones de prueba y key hashes públicos.
 |---|---|---|
 | [`logs/just-build.log`](logs/just-build.log) | `just build` | on-chain (Aiken 1.1.24) + off-chain OK, «Bundled 4 validators from blueprint» |
 | [`logs/aiken-check.log`](logs/aiken-check.log) | `cd on-chain && aiken check` | 22 checks, 0 errores (7 gift card + 15 umbral M-de-N) |
-| [`logs/just-test.log`](logs/just-test.log) | `just test` | Fase sin devnet: 51 passed, 3 skipped. Fase con devnet Yaci efímero: **54/54 passed** (gift card, tesorería, adaptador); devnet bajado al final |
+| [`logs/just-test.log`](logs/just-test.log) | `just test` | Fase sin devnet: 53 passed, 3 skipped. Fase con devnet Yaci efímero: **56/56 passed** (gift card, tesorería, adaptador); devnet bajado al final |
 
 Los logs se limpiaron de códigos de color y de cualquier línea con formato de
 clave privada (`*_sk1…`); Yaci imprime sus claves de devnet por defecto cuando
@@ -64,7 +64,10 @@ por defecto tiene tope en la mitad del horizonte de la red; en Preprod (~36 h)
 siguen rigiendo las 2 h.
 
 Los casos de plazo vencido (pendiente, no fallido), reintento tras una
-respuesta perdida y validez expirada se prueban offline en
+respuesta perdida, validez expirada, UTxO de la tesorería desaparecido con el
+hash sin indexar (sigue enviado y pendiente, no se reconstruye) y `submit`
+con acuse previo (devuelve el txRef guardado sin llamar al proveedor) se
+prueban offline en
 `off-chain/src/cardano-adapter.test.ts` («a retry never pays twice»).
 
 ## 3. Preprod: pendiente
