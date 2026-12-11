@@ -21,5 +21,8 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Documents
 
+- [`latitud49-sur.md`](latitud49-sur.md): product and integration spec for the
+  Latitud 49 Sur DevX flow, with the shared synthetic fixture under
+  [`fixtures/`](fixtures/).
 - [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
   generated project. Replace it with your own protocol's spec.
