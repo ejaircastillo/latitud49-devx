@@ -1,0 +1,80 @@
+import type {
+  PreprodApiError,
+  PreprodConfirmResult,
+  PreprodPrepared,
+  PreprodSignResult,
+  PreprodSigner,
+  PreprodState,
+  PreprodStatus,
+  PreprodSubmitResult,
+} from "./types";
+
+export class PreprodClientError extends Error {
+  readonly missing?: string[];
+  readonly reconciliationRequired?: boolean;
+
+  constructor(
+    message: string,
+    options: { missing?: string[]; reconciliationRequired?: boolean } = {},
+  ) {
+    super(message);
+    this.name = "PreprodClientError";
+    this.missing = options.missing;
+    this.reconciliationRequired = options.reconciliationRequired;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/preprod${path}`, {
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...init?.headers,
+    },
+    cache: "no-store",
+  });
+
+  const data = (await response.json().catch(() => null)) as
+    | T
+    | PreprodApiError
+    | null;
+
+  if (!response.ok) {
+    const error = (data ?? {}) as PreprodApiError;
+    throw new PreprodClientError(
+      error.error ?? `Preprod respondió HTTP ${response.status}.`,
+      {
+        missing: error.missing,
+        reconciliationRequired: error.reconciliationRequired,
+      },
+    );
+  }
+
+  return data as T;
+}
+
+export const preprodClient = {
+  status: () => request<PreprodStatus>("/status"),
+  state: () => request<PreprodState>("/state"),
+  prepare: () =>
+    request<PreprodPrepared>("/prepare", {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+  sign: (signer: PreprodSigner) =>
+    request<PreprodSignResult>("/sign", {
+      method: "POST",
+      body: JSON.stringify({ signer }),
+    }),
+  submit: () =>
+    request<PreprodSubmitResult>("/submit", {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+  confirm: () =>
+    request<PreprodConfirmResult>("/confirm", {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+};

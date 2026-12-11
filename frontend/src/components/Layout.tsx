@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { fixture } from "../data/fixture";
 import { selectSemaphore } from "../domain/trip";
 import { useScenario } from "../state/ScenarioContext";
-import { MockBadge } from "./Badges";
+import { Badge, MockBadge } from "./Badges";
 import { Icon } from "./Icons";
 import { Semaphore } from "./Semaphore";
 
@@ -21,7 +21,7 @@ const navItems = [
 ];
 
 export function AppShell() {
-  const { scenario, reset } = useScenario();
+  const { scenario, mode, setMode, reset } = useScenario();
   const semaphore = selectSemaphore(scenario);
   const location = useLocation();
   const current = navItems.find((item) =>
@@ -70,8 +70,12 @@ export function AppShell() {
         </nav>
 
         <div className="sidebar-footer">
-          <MockBadge />
-          <span>Fixture 1.0.0 · adaptador mock</span>
+          {mode === "mock" ? (
+            <MockBadge />
+          ) : (
+            <Badge tone="blue">Preprod · config</Badge>
+          )}
+          <span>Fixture 1.0.0 · {mode === "mock" ? "adaptador mock" : "puente Preprod"}</span>
           <button type="button" className="text-button" onClick={reset}>
             <Icon name="refresh" size={14} />
             Reiniciar escenario
@@ -86,9 +90,29 @@ export function AppShell() {
             <strong>{current?.label ?? "Resumen"}</strong>
           </div>
           <div className="topbar-meta">
+            <div className="mode-switch" role="group" aria-label="Entorno de pago">
+              <button
+                type="button"
+                className={mode === "mock" ? "active" : ""}
+                onClick={() => setMode("mock")}
+                aria-pressed={mode === "mock"}
+              >
+                MOCK
+              </button>
+              <button
+                type="button"
+                className={mode === "preprod" ? "active" : ""}
+                onClick={() => setMode("preprod")}
+                aria-pressed={mode === "preprod"}
+              >
+                Preprod
+              </button>
+            </div>
             <span className="network-pill">
-              <span className="network-dot" />
-              Mock local
+              <span
+                className={`network-dot${mode === "preprod" ? " network-dot-preprod" : ""}`}
+              />
+              {mode === "mock" ? "Mock local" : "Preprod"}
             </span>
             <Semaphore
               light={semaphore.light}

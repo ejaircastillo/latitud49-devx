@@ -24,11 +24,13 @@ import type {
   CardanoAdapter,
   PaymentStatus,
   Receipt,
+  ScenarioMode,
   ScenarioState,
 } from "../domain/types";
 
 interface ScenarioContextValue {
   scenario: ScenarioState;
+  mode: ScenarioMode;
   isProcessing: boolean;
   isCheckingConfirmation: boolean;
   confirmReceipt: (
@@ -36,6 +38,8 @@ interface ScenarioContextValue {
     condition: Receipt["condition"],
   ) => Promise<void>;
   refreshConfirmation: () => Promise<void>;
+  markExternalSettlement: (status: PaymentStatus, txRef: string) => void;
+  setMode: (mode: ScenarioMode) => void;
   reset: () => void;
 }
 
@@ -87,6 +91,7 @@ export function ScenarioProvider({
   const [scenario, setScenario] = useState<ScenarioState>(() =>
     createInitialState(),
   );
+  const [mode, setModeState] = useState<ScenarioMode>("mock");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCheckingConfirmation, setIsCheckingConfirmation] = useState(false);
   const processingRef = useRef(false);
@@ -107,6 +112,13 @@ export function ScenarioProvider({
       setScenario(withReceipt);
 
       if (receivedBoxes !== 100 || condition !== "intact") {
+        processingRef.current = false;
+        return;
+      }
+
+      if (mode === "preprod") {
+        // The Preprod settlement is an explicit prepare/sign/submit flow on
+        // the settlement page. Receipt stays local and no mock tx is created.
         processingRef.current = false;
         return;
       }
@@ -209,7 +221,31 @@ export function ScenarioProvider({
         }
       }
     },
-    [scenario, adapter],
+    [scenario, adapter, mode],
+  );
+
+  const markExternalSettlement = useCallback(
+    (status: PaymentStatus, txRef: string) => {
+      setScenario((current) => ({
+        ...applyConfirmationResult(current, status, txRef),
+        settlementPhase: "idle",
+      }));
+    },
+    [],
+  );
+
+  const setMode = useCallback(
+    (next: ScenarioMode) => {
+      if (next === mode) return;
+      runIdRef.current += 1;
+      processingRef.current = false;
+      checkingRef.current = false;
+      setIsProcessing(false);
+      setIsCheckingConfirmation(false);
+      setScenario(createInitialState());
+      setModeState(next);
+    },
+    [mode],
   );
 
   const refreshConfirmation = useCallback(async () => {
@@ -278,18 +314,24 @@ export function ScenarioProvider({
   const value = useMemo(
     () => ({
       scenario,
+      mode,
       isProcessing,
       isCheckingConfirmation,
       confirmReceipt,
       refreshConfirmation,
+      markExternalSettlement,
+      setMode,
       reset,
     }),
     [
       scenario,
+      mode,
       isProcessing,
       isCheckingConfirmation,
       confirmReceipt,
       refreshConfirmation,
+      markExternalSettlement,
+      setMode,
       reset,
     ],
   );

@@ -22,6 +22,7 @@ export type PaymentStatus = "pending" | "signed" | "submitted" | "confirmed" | "
 export type CompatibilityStatus = "compatible" | "incompatible";
 export type Light = "green" | "yellow" | "red";
 export type RuntimeMode = "mock" | "preprod";
+export type ScenarioMode = "mock" | "preprod";
 
 export interface ActorRef {
   actorId: string;

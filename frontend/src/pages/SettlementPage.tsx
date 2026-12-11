@@ -4,10 +4,12 @@ import { Card, CardHeader, DataList, Money, PageHeader } from "../components/Pag
 import { PaymentPanel } from "../components/PaymentPanel";
 import { Icon } from "../components/Icons";
 import { fixture } from "../data/fixture";
+import { PreprodPanel } from "../preprod/PreprodPanel";
 import { useScenario } from "../state/ScenarioContext";
 
 export function SettlementPage() {
-  const { scenario, isCheckingConfirmation, refreshConfirmation } = useScenario();
+  const { scenario, mode, isCheckingConfirmation, refreshConfirmation } =
+    useScenario();
   const settlement = scenario.payments.settlement;
   const incident = scenario.incident;
 
@@ -40,7 +42,10 @@ export function SettlementPage() {
         }
       />
 
-      <div className="two-column">
+      {mode === "preprod" ? (
+        <PreprodPanel />
+      ) : (
+        <div className="two-column">
         <PaymentPanel
           payment={settlement}
           title="Liquidación del flete"
@@ -153,7 +158,8 @@ export function SettlementPage() {
             ]}
           />
         </Card>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

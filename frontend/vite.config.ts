@@ -1,8 +1,20 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { createPreprodMiddleware } from "./server/preprodApi.js";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "preprod-bridge",
+      configureServer(server) {
+        server.middlewares.use(
+          "/api/preprod",
+          createPreprodMiddleware(),
+        );
+      },
+    },
+  ],
   server: {
     fs: {
       allow: [".."],
