@@ -48,6 +48,23 @@ just build-off-chain
 just test-off-chain
 ```
 
+## Frontend: UI mock (Vite + React)
+
+The `frontend/` component renders the single `TRIP-DEMO-001` flow from
+[`spec/fixtures/tr-demo-001.v1.json`](spec/fixtures/tr-demo-001.v1.json) and
+uses a mock Cardano adapter. It shows the 100/100 receipt and the 98/100
+incident branch without connecting to Preprod.
+
+```bash
+just dev-frontend    # http://127.0.0.1:5173
+just frontend        # alias de dev-frontend
+just test-frontend
+just build-frontend
+```
+
+The UI labels every payment and network as `MOCK — no es Preprod`. The mock
+adapter never returns a Preprod network or a non-`mock:` transaction reference.
+
 ## contracts-library (beta)
 
 The gift card is gated by a **Settings** instance from IOG's [contracts-library](https://github.com/input-output-hk/contracts-library): while its `pause_protocol` flag is `true`, no gift card can be redeemed. The Settings validator ships precompiled in `@contracts-library/meshjs`, so it isn't in `blueprint/plutus.json`. Drive it from the off-chain component, launching Settings before creating any gift card:
