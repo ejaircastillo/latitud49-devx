@@ -1,0 +1,121 @@
+{
+  "network": "yaci-devnet",
+  "deployment": {
+    "config": {
+      "seedUtxo": {
+        "txHash": "6a42417c1dd18c25109462e6d8031071df507cbc65a5f81692d0199041ef68b9",
+        "outputIndex": 0
+      },
+      "authKeyHash": "7c15ebc20ad18fafa444a9a099e325f80c80e09858beaf45d4ac43a4",
+      "applyDelay": 0
+    },
+    "walletSeed": {
+      "txHash": "6970429564f61b8194b73600f8580d73946f2b3c5259eb8795342cd4ba89b8de",
+      "outputIndex": 1
+    },
+    "adminKeyHash": "7c15ebc20ad18fafa444a9a099e325f80c80e09858beaf45d4ac43a4",
+    "walletTokenName": "5452454153555259"
+  },
+  "steps": [
+    {
+      "step": "launch config Settings (2-of-3)",
+      "outcome": "confirmed",
+      "txHash": "6970429564f61b8194b73600f8580d73946f2b3c5259eb8795342cd4ba89b8de"
+    },
+    {
+      "step": "mint treasury wallet (admin)",
+      "outcome": "confirmed",
+      "txHash": "33dd46c0bcade3477033faf0e936d106ad9eef0b00e9d3b28beabb5b5351942e"
+    },
+    {
+      "step": "deposit 20 ADA (member C)",
+      "outcome": "confirmed",
+      "txHash": "eb31a38a9cfaed010644b03196e4fd4c94c6c7ee8bac9291b46876f84b001005"
+    },
+    {
+      "step": "spend 1-of-3: app pre-flight",
+      "outcome": "rejected",
+      "rejectedBy": "app",
+      "detail": "THRESHOLD_NOT_MET: THRESHOLD_NOT_MET: 1 signer(s) named, 2 required"
+    },
+    {
+      "step": "spend 1-of-3: validator (local evaluation)",
+      "outcome": "rejected",
+      "rejectedBy": "validator",
+      "detail": "EVALUATION_FAILED: spend: script evaluation failed: Spend[1] failed: Error evaluated\nscript: 877523d02a949a7196f36531f302f95f40fae3f457b8342f5b62fa89\nspent budget: { mem: 213186, steps: 66957307 }"
+    },
+    {
+      "step": "spend 1-of-3: validator run by the node",
+      "outcome": "rejected",
+      "rejectedBy": "ledger",
+      "bodyHash": "ad18ce988ddb80d92bb4277855d3139af198f2e67a4ea91f184f7734a84057c8",
+      "ledgerErrors": [
+        "ValidationTagMismatch",
+        "PlutusFailure"
+      ],
+      "detail": "{\"data\":{\"status_code\":400,\"error\":\"400 BAD_REQUEST\",\"message\":\"{\\\"contents\\\":{\\\"contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WRciAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAFm64ASbrgA0iIiIiIiWYAMwATAGN1QBkiMjIzABABAEIlmACADADiZGSzABM3IgDAAxWYAJm48AYAGJurMA0AKAKgFomYAgAhgIgBoBY3XGAWACYBwAKAYFL1ve2ME3DpABTdKkABIlmACADFL1wRMwCjAHMAsAEzACACMAwAFAJTcAkAFIlmACADFL1wRMjMAs3UgAm…"
+    },
+    {
+      "step": "spend 2-of-3 signed by A only: client",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "bodyHash": "0d0af4777d454ed4a1aa82f6ac7213f7996bb23f38ef3761963a8eb085420afc",
+      "detail": "MISSING_SIGNATURES: 1 key(s) the transaction needs have not signed it: c03cfab27293014e26e5803f9ef91e280116d5f7203ade154f4c5f1f (guard); sign it, or add witnesses made elsewhere with addWitnesses; nothing was sent"
+    },
+    {
+      "step": "spend 2-of-3 signed by A only: ledger (missing witness)",
+      "outcome": "rejected",
+      "rejectedBy": "ledger",
+      "bodyHash": "0d0af4777d454ed4a1aa82f6ac7213f7996bb23f38ef3761963a8eb085420afc",
+      "ledgerErrors": [
+        "MissingVKeyWitnessesUTXOW"
+      ],
+      "detail": "{\"data\":{\"status_code\":400,\"error\":\"400 BAD_REQUEST\",\"message\":\"{\\\"contents\\\":{\\\"contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (MissingVKeyWitnessesUTXOW (NonEmptySet (fromList [KeyHash {unKeyHash = \\\\\\\"c03cfab27293014e26e5803f9ef91e280116d5f7203ade154f4c5f1f\\\\\\\"}])))\\\"],\\\"kind\\\":\\\"ShelleyTxValidationError\\\"},\\\"tag\\\":\\\"TxValidationErrorInCardanoMode\\\"},\\\"tag\\\":\\\"TxCmdTxSubmitValidationError\\\"},\\\"tag\\\":\\\"TxSubmitFail\\\"}\"},\"headers\":{\"vary\":\"Origin, Access-Control-Request-Method, Access-Control-Request-Headers\",\"content-type\":\"application/json\",\"tran…"
+    },
+    {
+      "step": "spend 2-of-3, A+B over the same body",
+      "outcome": "confirmed",
+      "txHash": "0d0af4777d454ed4a1aa82f6ac7213f7996bb23f38ef3761963a8eb085420afc",
+      "bodyHash": "0d0af4777d454ed4a1aa82f6ac7213f7996bb23f38ef3761963a8eb085420afc"
+    },
+    {
+      "step": "renewal: A's signature on the old body refused",
+      "outcome": "rejected",
+      "rejectedBy": "app",
+      "bodyHash": "3cb645e8404f2e8f29dcdfe9bb16f2fcddc4459efcbbacee607773befd612ece",
+      "detail": "BODY_CHANGED: BODY_CHANGED: this signature is over another body; both signers must sign the new one"
+    },
+    {
+      "step": "renewal: A+C re-signed the new body",
+      "outcome": "confirmed",
+      "txHash": "3cb645e8404f2e8f29dcdfe9bb16f2fcddc4459efcbbacee607773befd612ece",
+      "bodyHash": "3cb645e8404f2e8f29dcdfe9bb16f2fcddc4459efcbbacee607773befd612ece"
+    },
+    {
+      "step": "propose config 3-of-3 (admin)",
+      "outcome": "confirmed",
+      "txHash": "bd5c30413e2f24d337bc56d100783c19a5eed1880d11f6d970284cc5ccaaa8a7"
+    },
+    {
+      "step": "apply config 3-of-3 (admin)",
+      "outcome": "confirmed",
+      "txHash": "f2b27ee16f84199d7b21147b3989262d4ecb9778c289c1e9a73fbbad95af067f"
+    },
+    {
+      "step": "spend 2 signers under 3-of-3: validator",
+      "outcome": "rejected",
+      "rejectedBy": "validator",
+      "detail": "EVALUATION_FAILED: spend: script evaluation failed: Spend[0] failed: Error evaluated\nscript: 877523d02a949a7196f36531f302f95f40fae3f457b8342f5b62fa89\nspent budget: { mem: 214190, steps: 65864487 }"
+    },
+    {
+      "step": "close wallet (admin; released 12500000 lovelace)",
+      "outcome": "confirmed",
+      "txHash": "76aac0b7c746768ebc6bc13af612d68137c910f7f307fdc39dd72e5859679503"
+    },
+    {
+      "step": "close config Settings (admin)",
+      "outcome": "confirmed",
+      "txHash": "d442c0945263533d9d6aaee8e3f7789ec6df1cceb1621908a8c6b818a3524036"
+    }
+  ]
+}

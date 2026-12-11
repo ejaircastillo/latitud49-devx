@@ -1,0 +1,411 @@
+▶ on-chain · building · Aiken
+    Compiling latitud49-devx/on-chain 0.0.0 (.)
+    Compiling aiken-lang/stdlib v4.0.0 (./build/packages/aiken-lang-stdlib)
+    Compiling input-output-hk/contracts-library-aiken v0.2.0 (./build/packages/input-output-hk-contracts-library-aiken)
+   Generating project's blueprint (./plutus.json)
+      Summary 0 errors, 0 warnings
+▶ on-chain · testing · Aiken
+    Compiling latitud49-devx/on-chain 0.0.0 (.)
+    Compiling aiken-lang/stdlib v4.0.0 (./build/packages/aiken-lang-stdlib)
+    Compiling input-output-hk/contracts-library-aiken v0.2.0 (./build/packages/input-output-hk-contracts-library-aiken)
+   Collecting all tests scenarios across all modules
+      Testing ...
+{
+  "seed": 1062387523,
+  "summary": {
+    "total": 22,
+    "passed": 22,
+    "failed": 0,
+    "kind": {
+      "unit": 22,
+      "property": 0
+    }
+  },
+  "modules": [
+    {
+      "name": "giftcard",
+      "summary": {
+        "total": 7,
+        "passed": 7,
+        "failed": 0,
+        "kind": {
+          "unit": 7,
+          "property": 0
+        }
+      },
+      "tests": [
+        {
+          "title": "success_mint",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 41214,
+            "cpu": 13759964
+          }
+        },
+        {
+          "title": "fail_mint_with_wrong_amount",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 40813,
+            "cpu": 13667059
+          }
+        },
+        {
+          "title": "fail_mint_without_param_utxo",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 42703,
+            "cpu": 14187792
+          },
+          "traces": [
+            "the validator crashed / exited prematurely",
+            "expect Some(_input) =\r\n          list.find(inputs, fn(input) { input.output_reference == utxo_ref })"
+          ]
+        },
+        {
+          "title": "success_burn_and_redeem_when_live",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 147752,
+            "cpu": 47330572
+          }
+        },
+        {
+          "title": "fail_redeem_when_paused",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 125551,
+            "cpu": 40541231
+          }
+        },
+        {
+          "title": "fail_redeem_without_settings_reference",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 21125,
+            "cpu": 5479264
+          },
+          "traces": [
+            "unexpected empty list\n         List Con(\n                  ProtoList(\n                      Data,\n                      [],\n                  ),\n              )"
+          ]
+        },
+        {
+          "title": "fail_redeem_with_wrong_amount",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 127117,
+            "cpu": 41072349
+          }
+        }
+      ]
+    },
+    {
+      "name": "treasury_threshold.test",
+      "summary": {
+        "total": 15,
+        "passed": 15,
+        "failed": 0,
+        "kind": {
+          "unit": 15,
+          "property": 0
+        }
+      },
+      "tests": [
+        {
+          "title": "two_of_three_ab_authorizes",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 194672,
+            "cpu": 59208336
+          }
+        },
+        {
+          "title": "two_of_three_bc_authorizes",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 194672,
+            "cpu": 59208336
+          }
+        },
+        {
+          "title": "three_of_three_authorizes",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 196640,
+            "cpu": 59821940
+          }
+        },
+        {
+          "title": "outsider_signature_is_ignored_not_harmful",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 204062,
+            "cpu": 61917495
+          }
+        },
+        {
+          "title": "one_of_three_is_rejected",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 190375,
+            "cpu": 57895728
+          }
+        },
+        {
+          "title": "no_signer_is_rejected",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 182147,
+            "cpu": 55476018
+          }
+        },
+        {
+          "title": "duplicate_signer_counts_once",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 196635,
+            "cpu": 59701834
+          }
+        },
+        {
+          "title": "outsider_does_not_complete_quorum",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 196635,
+            "cpu": 59701834
+          }
+        },
+        {
+          "title": "zero_threshold_is_rejected",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 159692,
+            "cpu": 49506390
+          }
+        },
+        {
+          "title": "threshold_above_members_is_rejected",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 167023,
+            "cpu": 51766816
+          }
+        },
+        {
+          "title": "duplicate_members_shrink_the_set",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 153082,
+            "cpu": 47721666
+          }
+        },
+        {
+          "title": "missing_config_reference_is_rejected",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 21220,
+            "cpu": 5880732
+          },
+          "traces": [
+            "unexpected empty list\n         List Con(\n                  ProtoList(\n                      Data,\n                      [],\n                  ),\n              )"
+          ]
+        },
+        {
+          "title": "config_under_foreign_policy_is_ignored",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 64053,
+            "cpu": 21718773
+          },
+          "traces": [
+            "unexpected empty list\n         List Con(\n                  ProtoList(\n                      Data,\n                      [],\n                  ),\n              )"
+          ]
+        },
+        {
+          "title": "config_utxo_with_extra_assets_is_rejected",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 84669,
+            "cpu": 26628502
+          },
+          "traces": [
+            "unexpected empty list\n         List Con(\n                  ProtoList(\n                      Data,\n                      [],\n                  ),\n              )"
+          ]
+        },
+        {
+          "title": "config_without_inline_datum_is_rejected",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 65047,
+            "cpu": 24217876
+          },
+          "traces": [
+            "the validator crashed / exited prematurely",
+            "expect InlineDatum(datum) = settings_input.output.datum"
+          ]
+        }
+      ]
+    }
+  ]
+}
+      Summary 22 checks, 0 errors, 0 warnings
+▶ off-chain · testing · MeshJS
+Bundled 4 validators from blueprint.
+
+ RUN  v2.1.9 /home/user/latitud49-devx/off-chain
+
+ ↓ src/contract.integration.test.ts (1 test | 1 skipped)
+ ↓ src/cardano-adapter.integration.test.ts (1 test | 1 skipped)
+ ↓ src/treasury.integration.test.ts (1 test | 1 skipped)
+ ✓ src/contract.test.ts (3 tests) 93ms
+ ✓ src/cardano-adapter.test.ts (16 tests) 2313ms
+   ✓ PreprodCardanoAdapter: payments > builds the advance as a treasury payout bound to the trip and evidence 588ms
+   ✓ PreprodCardanoAdapter: payments > renews both signatures when the body changes 328ms
+ ✓ src/treasury.test.ts (18 tests) 2445ms
+   ✓ threshold rejection by the validator (phase 2) > rejects 1-of-3 when the app checks are bypassed 470ms
+ ✓ src/settings.test.ts (6 tests) 66ms
+
+ Test Files  4 passed | 3 skipped (7)
+      Tests  43 passed | 3 skipped (46)
+   Start at  03:19:03
+   Duration  3.63s (transform 294ms, setup 0ms, collect 4.03s, tests 4.92s, environment 1ms, prepare 314ms)
+
+▶ devnet · integration test · Yaci DevKit
+Starting ephemeral Yaci devnet (logs: .yaci-devnet.log) ...
+Waiting for the devnet node, indexer and faucet (up to 150s) ...
+Testing Yaci devnet.
+✓ Indexer serving the chain (latest block: hash=f2e7dbc7b6f30319a705fcf6ea37141c4d68fe70970c53fac2a9ee7cc794f312, height=33, slot=1824).
+✓ Blueprint loaded: 4 validator(s) ready to deploy against the devnet.
+
+Devnet integration smoke test passed.
+Running off-chain integration tests against the devnet ...
+Bundled 4 validators from blueprint.
+
+ RUN  v2.1.9 /home/user/latitud49-devx/off-chain
+
+ ✓ src/treasury.test.ts (18 tests) 1861ms
+   ✓ threshold rejection by the validator (phase 2) > rejects 1-of-3 when the app checks are bypassed 380ms
+ ✓ src/cardano-adapter.test.ts (16 tests) 1906ms
+   ✓ PreprodCardanoAdapter: payments > builds the advance as a treasury payout bound to the trip and evidence 447ms
+ ✓ src/contract.integration.test.ts (1 test) 373381ms
+   ✓ GiftCard + Settings on a Yaci devnet > redeems only while the protocol is not paused 373381ms
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ launch config Settings (2-of-3) tx=606e19a855c49b54f66d2d0eddbd6e052ecf92388a7a26d26387d9a22782946c
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ mint treasury wallet tx=43dc97e8d2dbcead3c593475a381f108d1566a9baa0d6c1059b8d892d7f30d15
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ deposit the freight (producer) tx=01e8e7a1c5f1b8b11dad95bc078c78cb2fb5f2cb9f614f4ebaebba48d4e2f779
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+connected: yaci-devnet (magic 42) as addr_test1qpyzkhw3auydzkpk9mxn86rg8m5qucavkn0vt05wsar60d3qwfm8xqw4952rl9alp7hhdvj3s45y6r752fum2hyg6aks884q9y
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✗ advance: producer only [rejected by client]
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ advance: submitted tx=458900028fff9c3665747112d953ac3f9c79f51e7e956117709de3efaf34b294
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ advance: confirmed tx=458900028fff9c3665747112d953ac3f9c79f51e7e956117709de3efaf34b294
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✗ settlement: producer only [rejected by client]
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ settlement: submitted tx=2527771da671947be4af26af68da4bfa558fff395966e96094f406ca0110a5ab
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ settlement: confirmed tx=2527771da671947be4af26af68da4bfa558fff395966e96094f406ca0110a5ab
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ close wallet (admin) tx=e8c6f415019da61f4cf2d04e162fa5003bfca8c1c60248bb50a931e6982c6802
+
+stdout | src/cardano-adapter.integration.test.ts > Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes
+✓ close config (admin) tx=4cbd7d4551e7b124e885a1864bbaa849f80ab8c8166cc27749e08f879a1ef7fc
+
+ ✓ src/cardano-adapter.integration.test.ts (1 test) 19925ms
+   ✓ Cardano adapter on a Yaci devnet > pays advance and settlement with two signatures each, then closes 19924ms
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ launch config Settings (2-of-3) tx=b35240e2f12fde5090602ab97fa659cf1b8ecc6815a58e966269c256c3a77372
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ mint treasury wallet (admin) tx=c5ef58328ce2fbab5ea56753e5b6e6660831661b1ff48d875e517b9d569fcd8b
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ deposit 20 ADA (member C) tx=65e4765fce0caa64e92550c0a15daa16a70dd8cc465539e4174e51ab5df61b22
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✗ spend 1-of-3: app pre-flight [rejected by app]
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✗ spend 1-of-3: validator (local evaluation) [rejected by validator]
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✗ spend 1-of-3: validator run by the node [rejected by ledger]
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✗ spend 2-of-3 signed by A only: client [rejected by client]
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✗ spend 2-of-3 signed by A only: ledger (missing witness) [rejected by ledger]
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ spend 2-of-3, A+B over the same body tx=0d9f5e93a09666136e09b4dc9cb3e722a413d2eeeaeb4458c1d48052eef251ac
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✗ renewal: A's signature on the old body refused [rejected by app]
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ renewal: A+C re-signed the new body tx=f5769764eaf4e75c2c06ff948e40a5b5bce24a7f73d6a7971646d1b7edd2ae47
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ propose config 3-of-3 (admin) tx=6ab342458369b419f924dd60b7bb13078a46fd7aff8c8e44f67ac1fba61aae33
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ apply config 3-of-3 (admin) tx=9f3680c242ed9bb2be384043c0468c33d77e4e42bc74d02eceb3cf2d97bc535d
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✗ spend 2 signers under 3-of-3: validator [rejected by validator]
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ close wallet (admin; released 12500000 lovelace) tx=7e3dfd692352f8f556171ede6d80770fee8a9404791a505ede5279e59820666e
+
+stdout | src/treasury.integration.test.ts > Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end
+✓ close config Settings (admin) tx=b0ced76cea03303c3113e228d8480c9a3d753e528f4b4430ed18337adc891b6b
+
+ ✓ src/treasury.integration.test.ts (1 test) 204087ms
+   ✓ Treasury (Settings + Smart Wallet) on a Yaci devnet > runs the 2-of-3 scenario end to end 204087ms
+ ✓ src/contract.test.ts (3 tests) 80ms
+ ✓ src/settings.test.ts (6 tests) 56ms
+
+ Test Files  7 passed (7)
+      Tests  46 passed (46)
+   Start at  03:19:34
+   Duration  605.14s (transform 154ms, setup 0ms, collect 2.96s, tests 601.30s, environment 1ms, prepare 238ms)
+
+Tearing down the ephemeral devnet ...
+  ✓  All tests passed  

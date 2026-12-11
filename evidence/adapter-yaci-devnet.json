@@ -1,0 +1,139 @@
+{
+  "network": "yaci-devnet",
+  "adapter": "TreasuryPaymentAdapter (devnet)",
+  "actors": {
+    "admin": {
+      "address": "addr_test1qpxyryj9qtyqyspwn3zwky358sahzutz4vfmsfhv066ay0wc79u6fufjnv4hugz07nxsf4h8l370270jxu0au38hfctqxy53vj",
+      "keyHash": "4c41924502c802402e9c44eb12343c3b717162ab13b826ec7eb5d23d"
+    },
+    "producer": {
+      "address": "addr_test1qzcr67w7y0es3dz3tqk37nwrlq5gjqq2r5u4xjse29hlvsdlt4skcw0rfjqfe9vvzafspdfazemn8lwfpvave7427fgqz2uk90",
+      "keyHash": "b03d79de23f308b451582d1f4dc3f82889000a1d39534a19516ff641"
+    },
+    "reviewer": {
+      "address": "addr_test1qprzjxu04cywchq9f95s6mda6zsaudhw3kydq8vkgu3ue4xyse24sfpd2wgn0jpxq3c7y603r2slk0jzdd2qeqt3aqrsevqzj0",
+      "keyHash": "46291b8fae08ec5c0549690d6dbdd0a1de36ee8d88d01d964723ccd4"
+    },
+    "consignee": {
+      "address": "addr_test1qqtdhkqx2393x5w6s3l5w3v2qp4j0f9p8gjc3fm0k83xakuhhp0qymrlnj3fedshrwjl9f97dcpy4wj7tszymzgheqwqa3t8mw",
+      "keyHash": "16dbd806544b1351da847f47458a006b27a4a13a2588a76fb1e26edb"
+    },
+    "carrier": {
+      "address": "addr_test1qq8htyvfey9rt7t5gj2daw827kg08n7p6a89640yl3jrgekhl5320zqpq0qxd5va7xutlsex0agvdghamhvuwpylv2csvmzryc",
+      "keyHash": "0f759189c90a35f9744494deb8eaf590f3cfc1d74e5d55e4fc643466"
+    }
+  },
+  "deployment": {
+    "config": {
+      "seedUtxo": {
+        "txHash": "cba440fce3792dfe9c0f1e5cdc7f5710b01c387d1d7f08b4598fabc99e5534d3",
+        "outputIndex": 1
+      },
+      "authKeyHash": "4c41924502c802402e9c44eb12343c3b717162ab13b826ec7eb5d23d",
+      "applyDelay": 0
+    },
+    "walletSeed": {
+      "txHash": "f3deaf343ec6faeb129730c16eca6ee52c0bacf2155544d3b7d4cfa2aae00d03",
+      "outputIndex": 1
+    },
+    "adminKeyHash": "4c41924502c802402e9c44eb12343c3b717162ab13b826ec7eb5d23d",
+    "walletTokenName": "5452454153555259"
+  },
+  "connected": {
+    "address": "addr_test1qzcr67w7y0es3dz3tqk37nwrlq5gjqq2r5u4xjse29hlvsdlt4skcw0rfjqfe9vvzafspdfazemn8lwfpvave7427fgqz2uk90",
+    "networkName": "yaci-devnet",
+    "networkMagic": 42
+  },
+  "payments": [
+    {
+      "kind": "advance",
+      "paymentId": "PAY-ADV-DEMO-001",
+      "amountTAda": "30.000000",
+      "txRef": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097",
+      "status": "confirmed",
+      "blockHeight": 1139,
+      "signers": [
+        "b03d79de23f308b451582d1f4dc3f82889000a1d39534a19516ff641",
+        "46291b8fae08ec5c0549690d6dbdd0a1de36ee8d88d01d964723ccd4"
+      ]
+    },
+    {
+      "kind": "settlement",
+      "paymentId": "PAY-SET-DEMO-001",
+      "amountTAda": "70.000000",
+      "txRef": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1",
+      "status": "confirmed",
+      "blockHeight": 1141,
+      "signers": [
+        "b03d79de23f308b451582d1f4dc3f82889000a1d39534a19516ff641",
+        "16dbd806544b1351da847f47458a006b27a4a13a2588a76fb1e26edb"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "step": "launch config Settings (2-of-3)",
+      "outcome": "confirmed",
+      "txHash": "f3deaf343ec6faeb129730c16eca6ee52c0bacf2155544d3b7d4cfa2aae00d03"
+    },
+    {
+      "step": "mint treasury wallet",
+      "outcome": "confirmed",
+      "txHash": "41d8fd2df1863564c949e2aef7b8aeac5aa7d936ab0fcf9aa6cc0b613f3dae2d"
+    },
+    {
+      "step": "deposit the freight (producer)",
+      "outcome": "confirmed",
+      "txHash": "131dfc78997dfb6d1c41c12f262945b07e532dc1f048fb36c490591c1e2cce2b"
+    },
+    {
+      "step": "advance: producer only",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "bodyHash": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097",
+      "detail": "MISSING_SIGNATURES missing [\"46291b8fae08ec5c0549690d6dbdd0a1de36ee8d88d01d964723ccd4\"]"
+    },
+    {
+      "step": "advance: submitted",
+      "outcome": "confirmed",
+      "txHash": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097",
+      "bodyHash": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097"
+    },
+    {
+      "step": "advance: confirmed",
+      "outcome": "confirmed",
+      "txHash": "345d54a374bfede79cbf781552d1882eab40882c319edb0c5e9b8f01fa81a097",
+      "detail": "block 1139"
+    },
+    {
+      "step": "settlement: producer only",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "bodyHash": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1",
+      "detail": "MISSING_SIGNATURES missing [\"16dbd806544b1351da847f47458a006b27a4a13a2588a76fb1e26edb\"]"
+    },
+    {
+      "step": "settlement: submitted",
+      "outcome": "confirmed",
+      "txHash": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1",
+      "bodyHash": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1"
+    },
+    {
+      "step": "settlement: confirmed",
+      "outcome": "confirmed",
+      "txHash": "af2d66bb8d05445d66cff4678babbbbd55ce7ce117b14ba97603e00fabdcb2b1",
+      "detail": "block 1141"
+    },
+    {
+      "step": "close wallet (admin)",
+      "outcome": "confirmed",
+      "txHash": "decd402de94806b86a90383420a6398d9d5576fb408702f67c9edaeb7a88c511"
+    },
+    {
+      "step": "close config (admin)",
+      "outcome": "confirmed",
+      "txHash": "a8c6a586c43fe3ba5be3bc8110473d9a91d1401e2156bdcc52f9a5435f882edf"
+    }
+  ],
+  "carrierReceivedLovelace": "100000000"
+}
