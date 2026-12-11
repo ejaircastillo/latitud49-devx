@@ -1,0 +1,379 @@
+{
+  "fixture": "latitud49.tr-demo-001",
+  "version": "1.0.0",
+  "synthetic": true,
+  "runtime": {
+    "mode": "mock",
+    "networkName": "mock",
+    "networkMagic": null,
+    "preprodEvidence": false,
+    "label": "MOCK — no es Preprod"
+  },
+  "actors": {
+    "producer": {
+      "actorId": "PRODUCER-DEMO-001",
+      "role": "producer",
+      "displayName": "Productor Demo"
+    },
+    "carrier": {
+      "actorId": "CARRIER-DEMO-001",
+      "role": "carrier",
+      "displayName": "Transportista Demo"
+    },
+    "documentReviewer": {
+      "actorId": "REVIEWER-DEMO-001",
+      "role": "document_reviewer",
+      "displayName": "Responsable Documental Demo"
+    },
+    "handoverOperator": {
+      "actorId": "OPERATOR-DEMO-001",
+      "role": "handover_operator",
+      "displayName": "Operador Intermedio Demo"
+    },
+    "consignee": {
+      "actorId": "CONSIGNEE-DEMO-001",
+      "role": "consignee",
+      "displayName": "Destinatario Autorizado Demo"
+    }
+  },
+  "route": {
+    "tripId": "TRIP-DEMO-001",
+    "lotId": "TR-DEMO-001",
+    "pickupWindow": {
+      "from": "2026-12-11T08:00:00-03:00",
+      "to": "2026-12-11T12:00:00-03:00"
+    },
+    "departAt": "2026-12-11T13:00:00-03:00",
+    "handoverAt": "2026-12-12T18:00:00-03:00",
+    "receiptAt": "2026-12-14T10:00:00-03:00",
+    "legs": [
+      {
+        "legId": "LEG-1",
+        "from": {
+          "name": "Río Gallegos",
+          "province": "Santa Cruz",
+          "country": "AR",
+          "synthetic": false
+        },
+        "to": {
+          "name": "Caleta Olivia",
+          "province": "Santa Cruz",
+          "country": "AR",
+          "synthetic": false
+        },
+        "road": "RN-3",
+        "synthetic": false,
+        "note": "Geografía real; operación sintética."
+      },
+      {
+        "legId": "LEG-2",
+        "from": {
+          "name": "Caleta Olivia",
+          "province": "Santa Cruz",
+          "country": "AR",
+          "synthetic": false
+        },
+        "to": {
+          "name": "Bahía Blanca",
+          "province": "Buenos Aires",
+          "country": "AR",
+          "synthetic": false
+        },
+        "road": "RN-3",
+        "synthetic": false,
+        "note": "Geografía real; operación sintética."
+      },
+      {
+        "legId": "LEG-3",
+        "from": {
+          "name": "Bahía Blanca",
+          "province": "Buenos Aires",
+          "country": "AR",
+          "synthetic": false
+        },
+        "to": {
+          "name": "Destino Sintético (exterior)",
+          "province": null,
+          "country": null,
+          "synthetic": true
+        },
+        "road": null,
+        "synthetic": true,
+        "note": "Tramo ficticio; no representa aduana, exportación ni certificación real."
+      }
+    ]
+  },
+  "capacityOffer": {
+    "offerId": "OFFER-CAP-DEMO-001",
+    "carrierId": "CARRIER-DEMO-001",
+    "from": {
+      "name": "Río Gallegos",
+      "country": "AR",
+      "synthetic": false
+    },
+    "to": {
+      "name": "Bahía Blanca",
+      "country": "AR",
+      "synthetic": false
+    },
+    "pickupWindow": {
+      "from": "2026-12-11T08:00:00-03:00",
+      "to": "2026-12-11T12:00:00-03:00"
+    },
+    "weightKg": 1200,
+    "volumeM3": 6,
+    "status": "matched"
+  },
+  "loads": [
+    {
+      "loadId": "LOAD-DEMO-001",
+      "lotId": "TR-DEMO-001",
+      "producerId": "PRODUCER-DEMO-001",
+      "from": {
+        "name": "Río Gallegos",
+        "country": "AR",
+        "synthetic": false
+      },
+      "to": {
+        "name": "Bahía Blanca",
+        "country": "AR",
+        "synthetic": false
+      },
+      "pickupWindow": {
+        "from": "2026-12-11T08:00:00-03:00",
+        "to": "2026-12-11T12:00:00-03:00"
+      },
+      "boxes": 100,
+      "weightKg": 600,
+      "volumeM3": 3,
+      "freightTAda": "100.000000",
+      "status": "accepted"
+    },
+    {
+      "loadId": "LOAD-DEMO-002",
+      "lotId": "TR-DEMO-002",
+      "producerId": "PRODUCER-DEMO-001",
+      "from": {
+        "name": "Río Gallegos",
+        "country": "AR",
+        "synthetic": false
+      },
+      "to": {
+        "name": "Bahía Blanca",
+        "country": "AR",
+        "synthetic": false
+      },
+      "pickupWindow": {
+        "from": "2026-12-11T08:00:00-03:00",
+        "to": "2026-12-11T12:00:00-03:00"
+      },
+      "boxes": 100,
+      "weightKg": 1400,
+      "volumeM3": 4,
+      "freightTAda": "100.000000",
+      "status": "rejected"
+    }
+  ],
+  "compatibility": {
+    "accepted": {
+      "loadId": "LOAD-DEMO-001",
+      "status": "compatible",
+      "checks": [
+        {
+          "code": "route",
+          "ok": true,
+          "detail": "Mismo origen y destino."
+        },
+        {
+          "code": "weight",
+          "ok": true,
+          "detail": "600 kg <= 1200 kg de capacidad."
+        },
+        {
+          "code": "volume",
+          "ok": true,
+          "detail": "3 m³ <= 6 m³ de capacidad."
+        },
+        {
+          "code": "pickup_window",
+          "ok": true,
+          "detail": "La ventana de retiro coincide."
+        }
+      ],
+      "reasons": []
+    },
+    "rejected": {
+      "loadId": "LOAD-DEMO-002",
+      "status": "incompatible",
+      "checks": [
+        {
+          "code": "route",
+          "ok": true,
+          "detail": "Mismo origen y destino."
+        },
+        {
+          "code": "weight",
+          "ok": false,
+          "detail": "1400 kg > 1200 kg de capacidad."
+        },
+        {
+          "code": "volume",
+          "ok": true,
+          "detail": "4 m³ <= 6 m³ de capacidad."
+        },
+        {
+          "code": "pickup_window",
+          "ok": true,
+          "detail": "La ventana de retiro coincide."
+        }
+      ],
+      "reasons": [
+        "weight_exceeds_capacity"
+      ]
+    }
+  },
+  "trip": {
+    "tripId": "TRIP-DEMO-001",
+    "lotId": "TR-DEMO-001",
+    "capacityOfferId": "OFFER-CAP-DEMO-001",
+    "acceptedLoadId": "LOAD-DEMO-001",
+    "state": "settled",
+    "documentRequirementId": "DOC-DEMO-001",
+    "custodyEventIds": [
+      "CUST-DEMO-001",
+      "CUST-DEMO-002",
+      "CUST-DEMO-003"
+    ],
+    "advancePaymentId": "PAY-ADV-DEMO-001",
+    "settlementPaymentId": "PAY-SET-DEMO-001",
+    "incidentId": null
+  },
+  "documentRequirement": {
+    "requirementId": "DOC-DEMO-001",
+    "tripId": "TRIP-DEMO-001",
+    "kind": "constancia_de_retiro",
+    "status": "approved",
+    "evidenceDigest": "sha256:9d1217f5283d76535d45cff0a827e609263987241c31ee46326c7d68828c4b14",
+    "reviewerId": "REVIEWER-DEMO-001",
+    "reviewedAt": "2026-12-10T18:15:00-03:00",
+    "history": [
+      {
+        "status": "missing",
+        "at": "2026-12-10T16:00:00-03:00",
+        "note": "Requisito creado; evidencia pendiente."
+      },
+      {
+        "status": "under_review",
+        "at": "2026-12-10T17:30:00-03:00",
+        "evidenceDigest": "sha256:9d1217f5283d76535d45cff0a827e609263987241c31ee46326c7d68828c4b14",
+        "note": "Evidencia sintética presentada."
+      },
+      {
+        "status": "approved",
+        "at": "2026-12-10T18:15:00-03:00",
+        "reviewerId": "REVIEWER-DEMO-001",
+        "note": "Aprobación humana explícita; no certifica autenticidad ni validez jurídica."
+      }
+    ]
+  },
+  "custody": [
+    {
+      "eventId": "CUST-DEMO-001",
+      "tripId": "TRIP-DEMO-001",
+      "type": "dispatch",
+      "actorId": "CARRIER-DEMO-001",
+      "boxes": 100,
+      "condition": "intact",
+      "occurredAt": "2026-12-11T13:05:00-03:00",
+      "evidenceDigest": "sha256:64fa6776fdb97de68dfc7119184d2626887e344b77a5572b43d654f46fa8bc37",
+      "note": "Salida desde Río Gallegos."
+    },
+    {
+      "eventId": "CUST-DEMO-002",
+      "tripId": "TRIP-DEMO-001",
+      "type": "handover",
+      "actorId": "OPERATOR-DEMO-001",
+      "boxes": 100,
+      "condition": "intact",
+      "occurredAt": "2026-12-12T18:00:00-03:00",
+      "evidenceDigest": "sha256:9302a23c6f24529b5f0b958121c7fdbb1ea8774e5b9bf9fe0ad4cb10a89b4236",
+      "note": "Recepción en custodia en Bahía Blanca; no es entrega final."
+    },
+    {
+      "eventId": "CUST-DEMO-003",
+      "tripId": "TRIP-DEMO-001",
+      "type": "receipt",
+      "actorId": "CONSIGNEE-DEMO-001",
+      "boxes": 100,
+      "condition": "intact",
+      "occurredAt": "2026-12-14T10:00:00-03:00",
+      "evidenceDigest": "sha256:7f620a113bf2a78d5823ef87bf6a20078e0b53d3d54ca05637d04339abbb1997",
+      "note": "Recepción final declarada por el destinatario autorizado."
+    }
+  ],
+  "receipt": {
+    "receiptId": "RECEIPT-DEMO-001",
+    "version": "latitud49.receipt.v1",
+    "tripId": "TRIP-DEMO-001",
+    "lotId": "TR-DEMO-001",
+    "actorId": "CONSIGNEE-DEMO-001",
+    "declaredBoxes": 100,
+    "receivedBoxes": 100,
+    "condition": "intact",
+    "occurredAt": "2026-12-14T10:00:00-03:00",
+    "evidenceDigest": "sha256:7f620a113bf2a78d5823ef87bf6a20078e0b53d3d54ca05637d04339abbb1997",
+    "signatureMode": "synthetic",
+    "signature": "SYNTHETIC_NOT_A_REAL_SIGNATURE"
+  },
+  "payments": {
+    "advance": {
+      "paymentId": "PAY-ADV-DEMO-001",
+      "tripId": "TRIP-DEMO-001",
+      "kind": "advance",
+      "amountTAda": "30.000000",
+      "asset": "tADA",
+      "status": "confirmed",
+      "mode": "mock",
+      "networkName": "mock",
+      "networkMagic": null,
+      "txRef": "mock:advance:TRIP-DEMO-001:PAY-ADV-DEMO-001",
+      "label": "MOCK — no es Preprod"
+    },
+    "settlement": {
+      "paymentId": "PAY-SET-DEMO-001",
+      "tripId": "TRIP-DEMO-001",
+      "kind": "settlement",
+      "amountTAda": "70.000000",
+      "asset": "tADA",
+      "status": "confirmed",
+      "mode": "mock",
+      "networkName": "mock",
+      "networkMagic": null,
+      "txRef": "mock:settlement:TRIP-DEMO-001:PAY-SET-DEMO-001",
+      "label": "MOCK — no es Preprod"
+    }
+  },
+  "negativeReceipt": {
+    "receiptId": "RECEIPT-DEMO-002",
+    "version": "latitud49.receipt.v1",
+    "tripId": "TRIP-DEMO-001",
+    "lotId": "TR-DEMO-001",
+    "actorId": "CONSIGNEE-DEMO-001",
+    "declaredBoxes": 100,
+    "receivedBoxes": 98,
+    "damagedBoxes": 2,
+    "condition": "damaged",
+    "occurredAt": "2026-12-14T10:00:00-03:00",
+    "resultingTripState": "incident",
+    "incidentId": "INC-DEMO-001",
+    "settlementStatus": "pending",
+    "close": "pending",
+    "note": "98/100 o daño: no se liquida ni se declara cierre conforme."
+  },
+  "notes": [
+    "Fixture sintético para UI, compatibilidad y custodia; no es evidencia Preprod.",
+    "Los pagos están en modo mock y sus txRef empiezan con mock:.",
+    "No contiene documentos reales, datos personales, claves ni secretos.",
+    "El tramo LEG-3 es ficticio y debe rotularse como sintético en la UI."
+  ]
+}
