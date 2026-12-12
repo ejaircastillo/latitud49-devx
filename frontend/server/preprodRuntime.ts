@@ -70,7 +70,7 @@ export const createPreprodRuntime =
     const providerUrl =
       process.env.PREPROD_PROVIDER_URL?.trim() ||
       (process.env.DEMETER_API_KEY?.trim()
-        ? `https://${process.env.DEMETER_API_KEY.trim()}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`
+        ? `https://${process.env.DEMETER_API_KEY.trim()}.cardano-preprod.blockfrost-m1.dmtr.host/api/v0`
         : "");
     if (!providerUrl) {
       missing.push("PREPROD_PROVIDER_URL o DEMETER_API_KEY");

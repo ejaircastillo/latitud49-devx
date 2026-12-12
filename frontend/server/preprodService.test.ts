@@ -42,10 +42,26 @@ class FakeRuntime implements PreprodRuntime {
   confirmMode: "pending" | "confirmed" | "failed" | "error" = "confirmed";
   failSubmit = false;
   lowTreasury = false;
+  holdBuild = false;
+  holdSubmit = false;
+  private releaseBuildFn: (() => void) | null = null;
+  private releaseSubmitFn: (() => void) | null = null;
   readonly ledger: FilePreprodLedger;
 
   constructor(ledger: FilePreprodLedger) {
     this.ledger = ledger;
+  }
+
+  releaseBuild() {
+    this.holdBuild = false;
+    this.releaseBuildFn?.();
+    this.releaseBuildFn = null;
+  }
+
+  releaseSubmit() {
+    this.holdSubmit = false;
+    this.releaseSubmitFn?.();
+    this.releaseSubmitFn = null;
   }
 
   async verifyNetwork() {
@@ -75,6 +91,11 @@ class FakeRuntime implements PreprodRuntime {
 
   async buildSettlement(_request: PreprodPaymentRequest) {
     this.buildCalls += 1;
+    if (this.holdBuild) {
+      await new Promise<void>((resolve) => {
+        this.releaseBuildFn = resolve;
+      });
+    }
     const txId = "tx-body-hash";
     await this.ledger.set({
       paymentId: request.paymentId,
@@ -98,6 +119,11 @@ class FakeRuntime implements PreprodRuntime {
 
   async submit(unsigned: { txId: string; cbor: string }, _witnesses: string[]) {
     this.submitCalls += 1;
+    if (this.holdSubmit) {
+      await new Promise<void>((resolve) => {
+        this.releaseSubmitFn = resolve;
+      });
+    }
     if (this.failSubmit) {
       throw new Error("socket hang up after send");
     }
@@ -269,6 +295,64 @@ describe("PreprodService", () => {
       message: expect.stringContaining("No hay una liquidación preparada"),
     });
     expect(runtime.submitCalls).toBe(0);
+  });
+
+  it("does not resurrect a preparation invalidated while its build is in flight", async () => {
+    const { ledger } = await ledgerAtTempPath();
+    const runtime = new FakeRuntime(ledger);
+    const service = serviceFor(ledger, runtime);
+    runtime.holdBuild = true;
+
+    const preparing = service.prepare();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(runtime.buildCalls).toBe(1);
+    await service.invalidatePrepared();
+    runtime.releaseBuild();
+
+    await expect(preparing).rejects.toMatchObject({
+      message: expect.stringContaining("invalidada"),
+    });
+    const state = await service.state();
+    expect(state.prepared).toBeNull();
+    await expect(service.sign("producer")).rejects.toMatchObject({
+      message: expect.stringContaining("No hay una liquidación preparada"),
+    });
+  });
+
+  it("coalesces concurrent prepare requests into one build", async () => {
+    const { ledger } = await ledgerAtTempPath();
+    const runtime = new FakeRuntime(ledger);
+    const service = serviceFor(ledger, runtime);
+    runtime.holdBuild = true;
+
+    const first = service.prepare();
+    const second = service.prepare();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(runtime.buildCalls).toBe(1);
+    runtime.releaseBuild();
+
+    const [a, b] = await Promise.all([first, second]);
+    expect(a.txId).toBe(b.txId);
+    expect(runtime.buildCalls).toBe(1);
+  });
+
+  it("coalesces concurrent submits into one provider send", async () => {
+    const { ledger } = await ledgerAtTempPath();
+    const runtime = new FakeRuntime(ledger);
+    const service = serviceFor(ledger, runtime);
+    await prepareAndSign(service);
+    runtime.holdSubmit = true;
+
+    const first = service.submit();
+    const second = service.submit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(runtime.submitCalls).toBe(1);
+    runtime.releaseSubmit();
+
+    const [a, b] = await Promise.all([first, second]);
+    expect(a).toEqual({ txRef: "tx-body-hash", status: "submitted" });
+    expect(b).toEqual(a);
+    expect(runtime.submitCalls).toBe(1);
   });
 
   it("shows reconciliation and blocks rebuild on a non-PENDING confirm error", async () => {

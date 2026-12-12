@@ -17,7 +17,7 @@ export interface PreprodRecord {
   walletInput: { txHash: string; outputIndex: number };
   validUntil: number;
   blockHeight?: number;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 interface LedgerFile {
@@ -104,7 +104,11 @@ export class FilePreprodLedger {
   }
 
   private async writeRecord(record: PreprodRecord): Promise<void> {
-    this.records.set(record.paymentId, { ...record });
+    const normalized: PreprodRecord = {
+      ...record,
+      updatedAt: record.updatedAt ?? new Date().toISOString(),
+    };
+    this.records.set(normalized.paymentId, normalized);
     const payload: LedgerFile = {
       version: 1,
       records: Object.fromEntries(this.records),
@@ -132,7 +136,7 @@ function isRecord(value: unknown): value is PreprodRecord {
     typeof record.walletInput.txHash === "string" &&
     typeof record.walletInput.outputIndex === "number" &&
     typeof record.validUntil === "number" &&
-    typeof record.updatedAt === "string"
+    (record.updatedAt === undefined || typeof record.updatedAt === "string")
   );
 }
 

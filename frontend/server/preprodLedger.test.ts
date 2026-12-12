@@ -67,6 +67,26 @@ describe("FilePreprodLedger", () => {
     }
   });
 
+  it("recovers a valid record that has no updatedAt", async () => {
+    const { path } = await tempLedger();
+    const legacy = record("PAY-SET-DEMO-001");
+    delete (legacy as { updatedAt?: string }).updatedAt;
+    await writeFile(
+      path,
+      JSON.stringify({
+        version: 1,
+        records: { "PAY-SET-DEMO-001": legacy },
+      }),
+      "utf8",
+    );
+    const ledger = new FilePreprodLedger(path);
+
+    const recovered = await ledger.get("PAY-SET-DEMO-001");
+    expect(recovered?.txRef).toBe("tx-PAY-SET-DEMO-001");
+    expect(recovered?.updatedAt).toBeUndefined();
+    expect(ledger.loadError).toBe(false);
+  });
+
   it("surfaces a corrupt ledger and refuses to overwrite it", async () => {
     const { path } = await tempLedger();
     await writeFile(path, "{not json", "utf8");

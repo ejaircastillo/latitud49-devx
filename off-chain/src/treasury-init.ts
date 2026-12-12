@@ -36,7 +36,7 @@ async function main() {
   const providerUrl =
     process.env.PREPROD_PROVIDER_URL?.trim() ||
     (process.env.DEMETER_API_KEY?.trim()
-      ? `https://${process.env.DEMETER_API_KEY.trim()}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`
+      ? `https://${process.env.DEMETER_API_KEY.trim()}.cardano-preprod.blockfrost-m1.dmtr.host/api/v0`
       : "");
   if (!providerUrl) {
     throw new Error(

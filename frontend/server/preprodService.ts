@@ -99,6 +99,9 @@ export class PreprodService {
     keyHashes: Map<PreprodSigner, string>;
   } | null = null;
   private reconciliation = false;
+  private prepareGeneration = 0;
+  private preparePromise: Promise<PreprodPrepared> | null = null;
+  private submitPromise: Promise<PreprodSubmitResult> | null = null;
 
   constructor(input: {
     loadRuntime: LoadRuntime;
@@ -196,6 +199,23 @@ export class PreprodService {
   }
 
   async prepare(): Promise<PreprodPrepared> {
+    if (this.preparePromise) {
+      return this.preparePromise;
+    }
+
+    const generation = this.prepareGeneration;
+    const operation = this.doPrepare(generation);
+    let wrapped: Promise<PreprodPrepared>;
+    wrapped = operation.finally(() => {
+      if (this.preparePromise === wrapped) {
+        this.preparePromise = null;
+      }
+    });
+    this.preparePromise = wrapped;
+    return wrapped;
+  }
+
+  private async doPrepare(generation: number): Promise<PreprodPrepared> {
     const record = await this.ledger.get(this.paymentId);
     if (this.ledger.loadError) {
       throw new PreprodServiceError(
@@ -241,6 +261,12 @@ export class PreprodService {
     }
 
     const unsigned = await loaded.runtime.buildSettlement(this.request);
+    if (generation !== this.prepareGeneration) {
+      throw new PreprodServiceError(
+        "La preparación fue invalidada por un cambio de recepción; no se puede firmar.",
+        409,
+      );
+    }
     this.prepared = {
       unsigned,
       witnesses: new Map(),
@@ -251,15 +277,8 @@ export class PreprodService {
   }
 
   async sign(signer: PreprodSigner): Promise<PreprodSignResult> {
-    if (this.reconciliation) {
-      throw new PreprodServiceError(
-        "El pago requiere conciliación; no se habilitan firmas nuevas.",
-        409,
-        { reconciliationRequired: true },
-      );
-    }
-
-    if (!this.prepared) {
+    const prepared = this.prepared;
+    if (!prepared) {
       throw new PreprodServiceError(
         "No hay una liquidación preparada para firmar.",
         409,
@@ -273,38 +292,58 @@ export class PreprodService {
       });
     }
 
-    if (this.prepared.witnesses.has(signer)) {
+    if (prepared.witnesses.has(signer)) {
       return {
-        bodyHash: this.prepared.unsigned.txId,
+        bodyHash: prepared.unsigned.txId,
         signer,
-        keyHash: this.prepared.keyHashes.get(signer) ?? "",
-        signedBy: [...this.prepared.witnesses.keys()],
+        keyHash: prepared.keyHashes.get(signer) ?? "",
+        signedBy: [...prepared.witnesses.keys()],
       };
     }
 
-    const signature = await loaded.runtime.sign(
-      signer,
-      this.prepared.unsigned.cbor,
-    );
-    this.prepared.witnesses.set(signer, signature.witness);
-    this.prepared.keyHashes.set(signer, signature.keyHash);
+    const signature = await loaded.runtime.sign(signer, prepared.unsigned.cbor);
+    if (this.prepared !== prepared) {
+      throw new PreprodServiceError(
+        "La preparación fue invalidada mientras se firmaba; la firma se descarta.",
+        409,
+      );
+    }
+    prepared.witnesses.set(signer, signature.witness);
+    prepared.keyHashes.set(signer, signature.keyHash);
 
     return {
-      bodyHash: this.prepared.unsigned.txId,
+      bodyHash: prepared.unsigned.txId,
       signer,
       keyHash: signature.keyHash,
-      signedBy: [...this.prepared.witnesses.keys()],
+      signedBy: [...prepared.witnesses.keys()],
     };
   }
 
   async invalidatePrepared(): Promise<PreprodState> {
-    // A prepared body has not been sent. Clear the in-memory witnesses and
-    // any chance to sign it after the receipt eligibility changes.
+    // A prepared body has not been sent. Bump the generation so an in-flight
+    // prepare cannot publish a body after this invalidation.
+    this.prepareGeneration += 1;
     this.prepared = null;
     return this.state();
   }
 
   async submit(): Promise<PreprodSubmitResult> {
+    if (this.submitPromise) {
+      return this.submitPromise;
+    }
+
+    const operation = this.doSubmit();
+    let wrapped: Promise<PreprodSubmitResult>;
+    wrapped = operation.finally(() => {
+      if (this.submitPromise === wrapped) {
+        this.submitPromise = null;
+      }
+    });
+    this.submitPromise = wrapped;
+    return wrapped;
+  }
+
+  private async doSubmit(): Promise<PreprodSubmitResult> {
     if (this.reconciliation) {
       throw new PreprodServiceError(
         "El pago requiere conciliación; el reenvío está bloqueado.",
