@@ -1,6 +1,6 @@
 # Latitud 49 Sur — pitch (versión para revisión)
 
-> **Borrador interno.** La demo usa datos sintéticos del fixture
+> **Uso interno.** La demo usa datos sintéticos del fixture
 > [`spec/fixtures/tr-demo-001.v1.json`](../spec/fixtures/tr-demo-001.v1.json).
 > El precio es una hipótesis. El hash real de Preprod está pendiente.
 
