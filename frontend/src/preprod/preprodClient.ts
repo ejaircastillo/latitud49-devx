@@ -65,12 +65,12 @@ export const preprodClient = {
   sign: (signer: PreprodSigner) =>
     request<PreprodSignResult>("/sign", {
       method: "POST",
-      body: JSON.stringify({ signer }),
+      body: JSON.stringify({ signer, confirm: true }),
     }),
   submit: () =>
     request<PreprodSubmitResult>("/submit", {
       method: "POST",
-      body: JSON.stringify({}),
+      body: JSON.stringify({ confirm: true }),
     }),
   confirm: () =>
     request<PreprodConfirmResult>("/confirm", {

@@ -71,5 +71,11 @@ treasury-e2e delay="60000": _install
 adapter-e2e: _install
     npx tsx src/cli.ts adapter-e2e
 
+# Launch a 2-of-3 test treasury, mint it, deposit 102 tADA and write the public
+# deployment JSON. Leaves the wallet/config ACTIVE for the UI. Does not close
+# anything and never writes a secret.
+treasury-init: _install
+    npx tsx src/treasury-init.ts
+
 clean:
     @rm -rf node_modules dist

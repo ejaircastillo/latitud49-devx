@@ -2205,3 +2205,23 @@ button:focus-visible {
     border-top: 1px solid var(--line);
   }
 }
+
+.confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.confirm-check input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: var(--green);
+}

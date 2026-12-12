@@ -3,6 +3,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import fixture from "../../spec/fixtures/tr-demo-001.v1.json" with { type: "json" };
 import type { PreprodSigner } from "../src/preprod/types.js";
 import { FilePreprodLedger } from "./preprodLedger.js";
+import {
+  assertExplicitConfirmation,
+  assertLocalPreprodRequest,
+  PreprodGuardError,
+} from "./preprodGuard.js";
 import { createPreprodRuntime, loadPreprodEnv } from "./preprodRuntime.js";
 import {
   PreprodService,
@@ -41,12 +46,23 @@ export function createPreprodService(): PreprodService {
 
 export function createPreprodMiddleware(
   service: PreprodService = createPreprodService(),
+  options: { port?: number } = {},
 ) {
+  const port = options.port ?? 5173;
   return async (
     req: IncomingMessage,
     res: ServerResponse,
     next: Next,
   ): Promise<void> => {
+    try {
+      assertLocalPreprodRequest(req, port);
+    } catch (error) {
+      if (error instanceof PreprodGuardError) {
+        return json(res, error.statusCode, { error: error.message });
+      }
+      return json(res, 403, { error: "Request local rechazado." });
+    }
+
     const url = new URL(req.url ?? "/", "http://preprod.local");
     const path =
       url.pathname.replace(/^\/api\/preprod/, "").replace(/\/+$/, "") || "/";
@@ -67,6 +83,7 @@ export function createPreprodMiddleware(
 
       if (method === "POST" && path === "/sign") {
         const body = await readJson(req);
+        assertExplicitConfirmation(body);
         const signer = body.signer;
         if (signer !== "producer" && signer !== "consignee") {
           throw new PreprodServiceError(
@@ -78,6 +95,8 @@ export function createPreprodMiddleware(
       }
 
       if (method === "POST" && path === "/submit") {
+        const body = await readJson(req);
+        assertExplicitConfirmation(body);
         return json(res, 200, await service.submit());
       }
 
@@ -87,6 +106,9 @@ export function createPreprodMiddleware(
 
       next();
     } catch (error) {
+      if (error instanceof PreprodGuardError) {
+        return json(res, error.statusCode, { error: error.message });
+      }
       if (error instanceof PreprodServiceError) {
         return json(res, error.statusCode, {
           error: error.message,

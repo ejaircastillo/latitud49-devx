@@ -26,6 +26,7 @@ export function PreprodPanel() {
   const [state, setState] = useState<PreprodState | null>(null);
   const [prepared, setPrepared] = useState<PreprodPrepared | null>(null);
   const [signedBy, setSignedBy] = useState<PreprodSigner[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<PreprodClientError | null>(null);
 
@@ -71,7 +72,7 @@ export function PreprodPanel() {
     !state?.reconciliationRequired &&
     !busy;
   const signed = new Set(signedBy);
-  const canSubmit = prepared !== null && signed.size >= 2 && !busy;
+  const canSubmit = prepared !== null && signed.size >= 2 && !busy && confirmed;
 
   const run = async (label: string, action: () => Promise<void>) => {
     setBusy(label);
@@ -241,6 +242,17 @@ export function PreprodPanel() {
                 La misma transacción para las dos billeteras. No se reconstruye
                 entre firmas.
               </p>
+              <label className="confirm-check">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                />
+                <span>
+                  Confirmo que revisé el destino, el importe y que ambas firmas
+                  son sobre este mismo cuerpo.
+                </span>
+              </label>
               <div className="signature-list">
                 {(["producer", "consignee"] as PreprodSigner[]).map((signer) => (
                   <div className="signature-row" key={signer}>
@@ -261,7 +273,7 @@ export function PreprodPanel() {
                           setSignedBy(result.signedBy);
                         })
                       }
-                      disabled={busy !== null || signed.has(signer)}
+                      disabled={busy !== null || signed.has(signer) || !confirmed}
                     >
                       {signed.has(signer)
                         ? "Firmada"
@@ -281,6 +293,7 @@ export function PreprodPanel() {
                     const result = await preprodClient.submit();
                     markExternalSettlement("submitted", result.txRef);
                     setPrepared(null);
+                    setConfirmed(false);
                   })
                 }
               >
@@ -314,6 +327,7 @@ export function PreprodPanel() {
                     const next = await preprodClient.prepare();
                     setPrepared(next);
                     setSignedBy(next.signedBy);
+                    setConfirmed(false);
                   })
                 }
               >

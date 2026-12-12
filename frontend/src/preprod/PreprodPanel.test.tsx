@@ -103,7 +103,11 @@ describe("Preprod panel", () => {
           calls.sign += 1;
           const body = JSON.parse(String(init?.body ?? "{}")) as {
             signer: PreprodSigner;
+            confirm?: boolean;
           };
+          if (body.confirm !== true) {
+            throw new Error("sign called without explicit confirmation");
+          }
           signedBy = [...signedBy, body.signer];
           state = {
             ...state,
@@ -119,6 +123,12 @@ describe("Preprod panel", () => {
 
         if (url.endsWith("/submit")) {
           calls.submit += 1;
+          const body = JSON.parse(String(init?.body ?? "{}")) as {
+            confirm?: boolean;
+          };
+          if (body.confirm !== true) {
+            throw new Error("submit called without explicit confirmation");
+          }
           state = {
             ...state,
             state: "sent",
@@ -160,12 +170,23 @@ describe("Preprod panel", () => {
     expect(producerRow).not.toBeNull();
     expect(consigneeRow).not.toBeNull();
 
+    const producerSign = within(producerRow as HTMLElement).getByRole("button", {
+      name: "Firmar",
+    });
+    const consigneeSign = within(consigneeRow as HTMLElement).getByRole("button", {
+      name: "Firmar",
+    });
+    expect(producerSign).toBeDisabled();
+    expect(consigneeSign).toBeDisabled();
+
     await user.click(
-      within(producerRow as HTMLElement).getByRole("button", { name: "Firmar" }),
+      screen.getByRole("checkbox", { name: /Confirmo que revisé/i }),
     );
-    await user.click(
-      within(consigneeRow as HTMLElement).getByRole("button", { name: "Firmar" }),
-    );
+    expect(producerSign).toBeEnabled();
+    expect(consigneeSign).toBeEnabled();
+
+    await user.click(producerSign);
+    await user.click(consigneeSign);
 
     const submitButton = screen.getByRole("button", {
       name: /Enviar a Preprod/i,
