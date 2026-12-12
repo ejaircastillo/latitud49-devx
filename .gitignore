@@ -13,6 +13,10 @@ node_modules/
 # The off-chain secrets file (MNEMONIC). The root .env is the shared
 # connection seam and is committed.
 off-chain/.env
+# Preprod bridge: local secrets and public-only payment ledger.
+frontend/.env.local
+frontend/.preprod/
+frontend/preprod-treasury.json
 
 # IDE
 .idea/

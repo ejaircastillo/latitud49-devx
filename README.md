@@ -65,6 +65,14 @@ just build-frontend
 The UI labels every payment and network as `MOCK — no es Preprod`. The mock
 adapter never returns a Preprod network or a non-`mock:` transaction reference.
 
+Preprod is opt-in from the top bar and uses a local bridge around the real
+`PreprodCardanoAdapter`. It requires an external provider key, a public test
+treasury deployment, two test-wallet mnemonics, an explicit `addr_test1...`
+recipient and at least 72 tADA in the treasury. See
+[`frontend/README.md`](frontend/README.md) for the clean-clone setup, reload
+recovery and reconciliation rules. Secrets stay in `frontend/.env.local`
+(gitignored) and are never sent to the browser.
+
 ## contracts-library (beta)
 
 The gift card is gated by a **Settings** instance from IOG's [contracts-library](https://github.com/input-output-hk/contracts-library): while its `pause_protocol` flag is `true`, no gift card can be redeemed. The Settings validator ships precompiled in `@contracts-library/meshjs`, so it isn't in `blueprint/plutus.json`. Drive it from the off-chain component, launching Settings before creating any gift card:

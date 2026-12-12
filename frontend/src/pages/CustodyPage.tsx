@@ -10,16 +10,26 @@ import {
   formatDateLong,
 } from "../components/Page";
 import { Icon } from "../components/Icons";
+import { ConfirmationErrorNotice } from "../components/ConfirmationErrorNotice";
+import { PendingConfirmation } from "../components/PendingConfirmation";
 import { Semaphore } from "../components/Semaphore";
 import { fixture } from "../data/fixture";
 import { selectSemaphore, selectStatusLabel } from "../domain/trip";
 import { useScenario } from "../state/ScenarioContext";
 
 export function CustodyPage() {
-  const { scenario, isProcessing, confirmReceipt, reset } = useScenario();
+  const {
+    scenario,
+    isProcessing,
+    isCheckingConfirmation,
+    confirmReceipt,
+    refreshConfirmation,
+    reset,
+  } = useScenario();
   const semaphore = selectSemaphore(scenario);
   const state = scenario.trip.state;
   const canReceive = state === "in_custody" && !isProcessing;
+  const settlement = scenario.payments.settlement;
 
   return (
     <div className="page-stack">
@@ -184,6 +194,20 @@ export function CustodyPage() {
                       </span>
                     </div>
                   </div>
+                ) : scenario.confirmationError ? (
+                  <ConfirmationErrorNotice
+                    message={scenario.confirmationError}
+                    isChecking={isCheckingConfirmation || isProcessing}
+                    onRetry={() => void refreshConfirmation()}
+                  />
+                ) : settlement.status === "submitted" &&
+                  settlement.txRef &&
+                  scenario.settlementPhase === "awaiting_confirmation" ? (
+                  <PendingConfirmation
+                    txRef={settlement.txRef}
+                    isChecking={isCheckingConfirmation || isProcessing}
+                    onRefresh={() => void refreshConfirmation()}
+                  />
                 ) : (
                   <p className="fine-print">
                     {isProcessing

@@ -74,7 +74,7 @@ A local throwaway chain for development and integration tests. Its `dev` is a **
 
 ### Frontend — Vite + React (`frontend/`, TypeScript)
 
-Mock-only UI for the single `TRIP-DEMO-001` flow. It reads the shared fixture from [`spec/fixtures/`](spec/fixtures/) and the mock Cardano adapter; it never returns a Preprod network or a non-`mock:` transaction reference. Payment and network labels stay explicit, and the 98/100 branch leaves the settlement pending.
+Mock-only UI for the single `TRIP-DEMO-001` flow. It reads the shared fixture from [`spec/fixtures/`](spec/fixtures/) and the mock Cardano adapter; it never returns a Preprod network or a non-`mock:` transaction reference. Payment and network labels stay explicit, and the 98/100 branch leaves the settlement pending. Preprod is opt-in and uses the local bridge in `frontend/server/` with the real off-chain adapter; see [`frontend/README.md`](frontend/README.md).
 
 ## Specification (`spec/`)
 
