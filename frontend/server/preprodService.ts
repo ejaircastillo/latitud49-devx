@@ -36,6 +36,10 @@ export interface PreprodRuntimeStatus {
 }
 
 export interface PreprodRuntime {
+  verifyNetwork(): Promise<{
+    network: PreprodStatus["network"];
+    message: string;
+  }>;
   status(): Promise<PreprodRuntimeStatus>;
   buildSettlement(request: PreprodPaymentRequest): Promise<PreprodUnsigned>;
   sign(
@@ -63,17 +67,23 @@ export class PreprodServiceError extends Error {
   readonly statusCode: number;
   readonly missing?: string[];
   readonly reconciliationRequired?: boolean;
+  readonly txRef?: string;
 
   constructor(
     message: string,
     statusCode = 409,
-    options: { missing?: string[]; reconciliationRequired?: boolean } = {},
+    options: {
+      missing?: string[];
+      reconciliationRequired?: boolean;
+      txRef?: string;
+    } = {},
   ) {
     super(message);
     this.name = "PreprodServiceError";
     this.statusCode = statusCode;
     this.missing = options.missing;
     this.reconciliationRequired = options.reconciliationRequired;
+    this.txRef = options.txRef;
   }
 }
 
@@ -287,6 +297,13 @@ export class PreprodService {
     };
   }
 
+  async invalidatePrepared(): Promise<PreprodState> {
+    // A prepared body has not been sent. Clear the in-memory witnesses and
+    // any chance to sign it after the receipt eligibility changes.
+    this.prepared = null;
+    return this.state();
+  }
+
   async submit(): Promise<PreprodSubmitResult> {
     if (this.reconciliation) {
       throw new PreprodServiceError(
@@ -326,10 +343,26 @@ export class PreprodService {
       return result;
     } catch (error) {
       this.reconciliation = true;
+      const record = await this.ledger.get(this.paymentId);
+      if (record && record.state !== "sent" && record.state !== "confirmed") {
+        try {
+          await this.ledger.set({
+            ...record,
+            state: "sending",
+            updatedAt: new Date().toISOString(),
+          });
+        } catch {
+          // Keep the in-memory reconciliation flag; no retry is offered.
+        }
+      }
+      this.prepared = null;
       throw new PreprodServiceError(
-        `No se pudo confirmar el envío: ${errorMessage(error)}. No se reconstruye; requiere conciliación.`,
+        `No se pudo confirmar el envío: ${errorMessage(error)}. No se reconstruye; consultá el mismo hash o requiere conciliación.`,
         409,
-        { reconciliationRequired: true },
+        {
+          reconciliationRequired: true,
+          txRef: unsigned.txId,
+        },
       );
     }
   }
@@ -352,6 +385,25 @@ export class PreprodService {
       );
     }
 
+    try {
+      const network = await loaded.runtime.verifyNetwork();
+      if (!network.network.valid) {
+        throw new PreprodServiceError(
+          network.message || "La red no es Preprod; no se consulta el txRef.",
+          409,
+          { reconciliationRequired: true },
+        );
+      }
+    } catch (error) {
+      if (error instanceof PreprodServiceError) throw error;
+      this.reconciliation = true;
+      throw new PreprodServiceError(
+        `No se pudo verificar Preprod al conciliar: ${errorMessage(error)}.`,
+        409,
+        { reconciliationRequired: true },
+      );
+    }
+
     let result: Awaited<ReturnType<PreprodRuntime["confirm"]>>;
     try {
       result = await loaded.runtime.confirm(record.txRef);
@@ -360,7 +412,7 @@ export class PreprodService {
       throw new PreprodServiceError(
         `No se pudo consultar la confirmación: ${errorMessage(error)}. Requiere conciliación.`,
         409,
-        { reconciliationRequired: true },
+        { reconciliationRequired: true, txRef: record.txRef },
       );
     }
 

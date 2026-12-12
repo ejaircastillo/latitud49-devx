@@ -12,15 +12,21 @@ import type {
 export class PreprodClientError extends Error {
   readonly missing?: string[];
   readonly reconciliationRequired?: boolean;
+  readonly txRef?: string;
 
   constructor(
     message: string,
-    options: { missing?: string[]; reconciliationRequired?: boolean } = {},
+    options: {
+      missing?: string[];
+      reconciliationRequired?: boolean;
+      txRef?: string;
+    } = {},
   ) {
     super(message);
     this.name = "PreprodClientError";
     this.missing = options.missing;
     this.reconciliationRequired = options.reconciliationRequired;
+    this.txRef = options.txRef;
   }
 }
 
@@ -47,6 +53,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       {
         missing: error.missing,
         reconciliationRequired: error.reconciliationRequired,
+        txRef: error.txRef,
       },
     );
   }
@@ -76,5 +83,10 @@ export const preprodClient = {
     request<PreprodConfirmResult>("/confirm", {
       method: "POST",
       body: JSON.stringify({}),
+    }),
+  invalidate: () =>
+    request<PreprodState>("/invalidate", {
+      method: "POST",
+      body: JSON.stringify({ reason: "receipt_changed" }),
     }),
 };

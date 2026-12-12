@@ -156,45 +156,89 @@ export const createPreprodRuntime =
       });
 
       const runtime: PreprodRuntime = {
-        async status(): Promise<PreprodRuntimeStatus> {
-          const connected = await adapter.connect();
-          const config = await treasury.fetchConfig();
-          const wallet = await treasury.fetchWallet();
-          const balance = await treasury.balance();
-          const current = config.state.current;
-          const members = [...current.members];
-          const memberSet = new Set(members);
-          const membersOk =
-            memberSet.has(producerKeyHash) && memberSet.has(consigneeKeyHash);
-          const thresholdOk =
-            Number.isInteger(current.threshold) &&
-            current.threshold >= 1 &&
-            current.threshold <= 2;
-          const funded = balance >= MIN_SETTLEMENT_LOVELACE;
+        async verifyNetwork() {
+          try {
+            const connected = await adapter.connect();
+            const valid = connected.networkMagic === 1;
+            return {
+              network: {
+                name: valid ? "preprod" : null,
+                magic: valid ? 1 : null,
+                valid,
+              },
+              message: valid
+                ? "Red Preprod verificada (magic 1)."
+                : "La red observada no es Preprod (magic 1).",
+            };
+          } catch (error) {
+            return {
+              network: { name: null, magic: null, valid: false },
+              message: `No se pudo verificar Preprod: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            };
+          }
+        },
 
-          return {
-            missing: [],
-            network: {
-              name: "preprod",
-              magic: connected.networkMagic === 1 ? 1 : null,
-              valid: connected.networkMagic === 1,
-            },
-            treasury: {
-              active: membersOk && thresholdOk && funded,
-              address: (wallet as { output?: { address?: string } })?.output?.address ?? null,
-              balanceTAda: (Number(balance) / 1_000_000).toFixed(6),
-              threshold: current.threshold,
-              members,
-            },
-            recipient,
-            message: !membersOk
-              ? "Las billeteras configuradas no son ambas miembros de la tesorería."
-              : !thresholdOk
-                ? "La tesorería exige más de dos firmas; esta UI solo pide dos."
-                : !funded
-                  ? `La tesorería no tiene al menos 72 tADA para la liquidación de 70 tADA.`
-                  : "Preprod validada: red magic 1 y tesorería activa.",
-          };
+        async status(): Promise<PreprodRuntimeStatus> {
+          const network = await runtime.verifyNetwork();
+          if (!network.network.valid) {
+            return {
+              missing: [],
+              network: network.network,
+              treasury: null,
+              recipient,
+              message: network.message,
+            };
+          }
+
+          try {
+            const config = await treasury.fetchConfig();
+            const wallet = await treasury.fetchWallet();
+            const balance = await treasury.balance();
+            const current = config.state.current;
+            const members = [...current.members];
+            const memberSet = new Set(members);
+            const membersOk =
+              memberSet.has(producerKeyHash) && memberSet.has(consigneeKeyHash);
+            const thresholdOk =
+              Number.isInteger(current.threshold) &&
+              current.threshold >= 1 &&
+              current.threshold <= 2;
+            const funded = balance >= MIN_SETTLEMENT_LOVELACE;
+
+            return {
+              missing: [],
+              network: network.network,
+              treasury: {
+                active: membersOk && thresholdOk && funded,
+                address:
+                  (wallet as { output?: { address?: string } })?.output
+                    ?.address ?? null,
+                balanceTAda: (Number(balance) / 1_000_000).toFixed(6),
+                threshold: current.threshold,
+                members,
+              },
+              recipient,
+              message: !membersOk
+                ? "Las billeteras configuradas no son ambas miembros de la tesorería."
+                : !thresholdOk
+                  ? "La tesorería exige más de dos firmas; esta UI solo pide dos."
+                  : !funded
+                    ? `La tesorería no tiene al menos 72 tADA para la liquidación de 70 tADA.`
+                    : "Preprod validada: red magic 1 y tesorería activa.",
+            };
+          } catch (error) {
+            return {
+              missing: [],
+              network: network.network,
+              treasury: null,
+              recipient,
+              message: `Red Preprod válida, pero la tesorería no está disponible: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            };
+          }
         },
 
         buildSettlement(request) {

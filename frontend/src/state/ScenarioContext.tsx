@@ -9,6 +9,7 @@ import {
 } from "react";
 import { mockCardanoAdapter } from "../adapters/mockCardanoAdapter";
 import { fixture } from "../data/fixture";
+import { preprodClient } from "../preprod/preprodClient";
 import {
   confirmationErrorMessage,
   isPendingAdapterError,
@@ -112,6 +113,12 @@ export function ScenarioProvider({
       setScenario(withReceipt);
 
       if (receivedBoxes !== 100 || condition !== "intact") {
+        if (mode === "preprod") {
+          void preprodClient.invalidate().catch(() => {
+            // The panel will also invalidate on mount if the service is
+            // reachable; this is a best-effort immediate fence.
+          });
+        }
         processingRef.current = false;
         return;
       }

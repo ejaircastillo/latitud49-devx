@@ -57,8 +57,7 @@ afterEach(() => {
 });
 
 describe("Preprod panel", () => {
-  it("requires two signatures and one submit, then keeps the same hash pending", async () => {
-    const user = userEvent.setup();
+  it("requires two signatures and one submit, then keeps the same hash pending", async () => {    const user = userEvent.setup();
     const calls = {
       prepare: 0,
       sign: 0,
@@ -212,5 +211,95 @@ describe("Preprod panel", () => {
     expect(calls.prepare).toBe(1);
     expect(calls.sign).toBe(2);
     expect(calls.submit).toBe(1);
+  });
+
+  it("allows the same-hash confirmation when the treasury balance is low", async () => {
+    const user = userEvent.setup();
+    let confirmCalls = 0;
+    const lowStatus: PreprodStatus = {
+      ...readyStatus,
+      ready: false,
+      treasury: {
+        ...readyStatus.treasury!,
+        active: false,
+        balanceTAda: "1.000000",
+      },
+      message: "La tesorería no tiene al menos 72 tADA.",
+    };
+    const sentState: PreprodState = {
+      paymentId: prepared.paymentId,
+      txRef: prepared.txId,
+      state: "sent",
+      reconciliationRequired: false,
+      message: "Pago enviado y pendiente de confirmación.",
+      prepared: null,
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/status")) return jsonResponse(lowStatus);
+        if (url.endsWith("/state")) return jsonResponse(sentState);
+        if (url.endsWith("/confirm")) {
+          confirmCalls += 1;
+          return jsonResponse({
+            txRef: prepared.txId,
+            status: "confirmed",
+            blockHeight: 1,
+          });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
+    );
+
+    renderAt("/viajes/TRIP-DEMO-001/liquidacion");
+    await user.click(screen.getByRole("button", { name: "Preprod" }));
+
+    const confirmButton = await screen.findByRole("button", {
+      name: /Consultar confirmación/i,
+    });
+    expect(confirmButton).toBeEnabled();
+    expect(screen.getByText("Enviado, esperando confirmación")).toBeInTheDocument();
+
+    await user.click(confirmButton);
+    await waitFor(() => expect(confirmCalls).toBe(1));
+  });
+
+  it("invalidates a prepared body when the current receipt is not 100/100", async () => {
+    const user = userEvent.setup();
+    let invalidateCalls = 0;
+    let state: PreprodState = {
+      paymentId: prepared.paymentId,
+      txRef: prepared.txId,
+      state: "built",
+      reconciliationRequired: false,
+      message: "Hay un cuerpo construido sin enviar.",
+      prepared,
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/status")) return jsonResponse(readyStatus);
+        if (url.endsWith("/state")) return jsonResponse(state);
+        if (url.endsWith("/invalidate")) {
+          invalidateCalls += 1;
+          state = { ...state, prepared: null };
+          return jsonResponse(state);
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
+    );
+
+    renderAt("/viajes/TRIP-DEMO-001/liquidacion");
+    await user.click(screen.getByRole("button", { name: "Preprod" }));
+
+    await waitFor(() => expect(invalidateCalls).toBe(1));
+    expect(screen.queryByText("Cuerpo a firmar")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Enviar a Preprod/i }),
+    ).not.toBeInTheDocument();
   });
 });

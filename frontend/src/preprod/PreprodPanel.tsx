@@ -54,6 +54,33 @@ export function PreprodPanel() {
     };
   }, [mode, refresh]);
 
+  const receiptReady =
+    scenario.receipt?.receivedBoxes === 100 &&
+    scenario.receipt.condition === "intact";
+
+  useEffect(() => {
+    if (mode !== "preprod" || receiptReady) return;
+    if (!prepared && !state?.prepared) return;
+
+    let active = true;
+    setPrepared(null);
+    setSignedBy([]);
+    setConfirmed(false);
+    preprodClient
+      .invalidate()
+      .then((next) => {
+        if (!active) return;
+        setState(next);
+        setPrepared(next.prepared);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(toClientError(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, receiptReady, prepared, state?.prepared]);
+
   if (mode !== "preprod") {
     return null;
   }
@@ -62,9 +89,6 @@ export function PreprodPanel() {
     state !== null &&
     ["sending", "sent", "confirmed"].includes(state.state) &&
     state.txRef !== null;
-  const receiptReady =
-    scenario.receipt?.receivedBoxes === 100 &&
-    scenario.receipt.condition === "intact";
   const canPrepare =
     status?.ready === true &&
     receiptReady &&
@@ -72,7 +96,8 @@ export function PreprodPanel() {
     !state?.reconciliationRequired &&
     !busy;
   const signed = new Set(signedBy);
-  const canSubmit = prepared !== null && signed.size >= 2 && !busy && confirmed;
+  const canSubmit =
+    prepared !== null && receiptReady && signed.size >= 2 && !busy && confirmed;
 
   const run = async (label: string, action: () => Promise<void>) => {
     setBusy(label);
@@ -82,6 +107,7 @@ export function PreprodPanel() {
       await refresh();
     } catch (err) {
       setError(toClientError(err));
+      await refresh().catch(() => {});
     } finally {
       setBusy(null);
     }
@@ -200,7 +226,7 @@ export function PreprodPanel() {
                       markExternalSettlement(result.status, result.txRef);
                     })
                   }
-                  disabled={busy !== null}
+                  disabled={busy !== null || status?.network.valid !== true}
                 >
                   {busy === "confirm" ? "Consultando…" : "Consultar el mismo hash"}
                 </button>
@@ -228,13 +254,13 @@ export function PreprodPanel() {
                       markExternalSettlement(result.status, result.txRef);
                     })
                   }
-                  disabled={busy !== null || status?.ready !== true}
+                  disabled={busy !== null || status?.network.valid !== true}
                 >
                   {busy === "confirm" ? "Consultando…" : "Consultar confirmación"}
                 </button>
               ) : null}
             </div>
-          ) : prepared ? (
+          ) : prepared && receiptReady ? (
             <div className="preprod-prepared">
               <span className="eyebrow">Cuerpo a firmar</span>
               <span className="mono break-all">{prepared.txId}</span>

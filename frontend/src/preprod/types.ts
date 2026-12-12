@@ -75,4 +75,5 @@ export interface PreprodApiError {
   error: string;
   missing?: string[];
   reconciliationRequired?: boolean;
+  txRef?: string;
 }

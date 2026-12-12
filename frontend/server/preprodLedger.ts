@@ -29,12 +29,17 @@ interface LedgerFile {
  * File-backed ledger for the local Preprod bridge. It stores only public
  * payment references and states; it never writes signed transactions,
  * witnesses or wallet secrets. The file lives outside Git.
+ *
+ * Reads share one in-flight load; writes are serialized so concurrent
+ * state/API reads cannot observe a half-loaded file or lose a record.
  */
 export class FilePreprodLedger {
   readonly path: string;
   private records = new Map<string, PreprodRecord>();
-  private loaded = false;
+  private loadPromise: Promise<void> | null = null;
+  private writeQueue: Promise<void> = Promise.resolve();
   private corrupt = false;
+  private writes = 0;
 
   constructor(path: string) {
     this.path = path;
@@ -45,33 +50,8 @@ export class FilePreprodLedger {
   }
 
   async load(): Promise<void> {
-    if (this.loaded) return;
-    this.loaded = true;
-
-    try {
-      const raw = await readFile(this.path, "utf8");
-      const parsed = JSON.parse(raw) as Partial<LedgerFile>;
-      if (
-        parsed.version !== 1 ||
-        typeof parsed.records !== "object" ||
-        parsed.records === null
-      ) {
-        throw new Error("ledger file has an unknown shape");
-      }
-
-      for (const [paymentId, record] of Object.entries(parsed.records)) {
-        if (!isRecord(record)) {
-          throw new Error(`invalid ledger record for ${paymentId}`);
-        }
-        this.records.set(paymentId, record);
-      }
-    } catch (error) {
-      if (isNotFound(error)) {
-        this.corrupt = false;
-        return;
-      }
-      this.corrupt = true;
-    }
+    this.loadPromise ??= this.readFromDisk();
+    return this.loadPromise;
   }
 
   async get(paymentId: string): Promise<PreprodRecord | undefined> {
@@ -88,13 +68,50 @@ export class FilePreprodLedger {
       );
     }
 
+    const write = this.writeQueue.then(() => this.writeRecord(record));
+    this.writeQueue = write.catch(() => {});
+    await write;
+  }
+
+  private async readFromDisk(): Promise<void> {
+    try {
+      const raw = await readFile(this.path, "utf8");
+      const parsed = JSON.parse(raw) as Partial<LedgerFile>;
+      if (
+        parsed.version !== 1 ||
+        typeof parsed.records !== "object" ||
+        parsed.records === null
+      ) {
+        throw new Error("ledger file has an unknown shape");
+      }
+
+      const next = new Map<string, PreprodRecord>();
+      for (const [paymentId, record] of Object.entries(parsed.records)) {
+        if (!isRecord(record)) {
+          throw new Error(`invalid ledger record for ${paymentId}`);
+        }
+        next.set(paymentId, { ...record });
+      }
+      this.records = next;
+      this.corrupt = false;
+    } catch (error) {
+      if (isNotFound(error)) {
+        this.corrupt = false;
+        return;
+      }
+      this.corrupt = true;
+    }
+  }
+
+  private async writeRecord(record: PreprodRecord): Promise<void> {
     this.records.set(record.paymentId, { ...record });
     const payload: LedgerFile = {
       version: 1,
       records: Object.fromEntries(this.records),
     };
     await mkdir(dirname(this.path), { recursive: true });
-    const tmp = `${this.path}.${process.pid}.tmp`;
+    this.writes += 1;
+    const tmp = `${this.path}.${process.pid}.${this.writes}.tmp`;
     await writeFile(tmp, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
     await rename(tmp, this.path);
   }

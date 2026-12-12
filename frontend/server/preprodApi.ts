@@ -104,6 +104,10 @@ export function createPreprodMiddleware(
         return json(res, 200, await service.confirm());
       }
 
+      if (method === "POST" && path === "/invalidate") {
+        return json(res, 200, await service.invalidatePrepared());
+      }
+
       next();
     } catch (error) {
       if (error instanceof PreprodGuardError) {
@@ -116,6 +120,7 @@ export function createPreprodMiddleware(
           ...(error.reconciliationRequired
             ? { reconciliationRequired: true }
             : {}),
+          ...(error.txRef ? { txRef: error.txRef } : {}),
         });
       }
 

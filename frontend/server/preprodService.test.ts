@@ -40,10 +40,19 @@ class FakeRuntime implements PreprodRuntime {
   submitCalls = 0;
   confirmCalls = 0;
   confirmMode: "pending" | "confirmed" | "failed" | "error" = "confirmed";
+  failSubmit = false;
+  lowTreasury = false;
   readonly ledger: FilePreprodLedger;
 
   constructor(ledger: FilePreprodLedger) {
     this.ledger = ledger;
+  }
+
+  async verifyNetwork() {
+    return {
+      network: { name: "preprod" as const, magic: 1 as const, valid: true },
+      message: "Red Preprod verificada (magic 1).",
+    };
   }
 
   async status(): Promise<PreprodRuntimeStatus> {
@@ -51,14 +60,16 @@ class FakeRuntime implements PreprodRuntime {
       missing: [],
       network: { name: "preprod", magic: 1, valid: true },
       treasury: {
-        active: true,
+        active: !this.lowTreasury,
         address: "addr_test1_treasury",
-        balanceTAda: "102.000000",
+        balanceTAda: this.lowTreasury ? "1.000000" : "102.000000",
         threshold: 2,
         members: ["producer-key", "consignee-key"],
       },
       recipient: request.destination,
-      message: "Preprod validada: red magic 1 y tesorería activa.",
+      message: this.lowTreasury
+        ? "La tesorería no tiene al menos 72 tADA para la liquidación de 70 tADA."
+        : "Preprod validada: red magic 1 y tesorería activa.",
     };
   }
 
@@ -87,6 +98,9 @@ class FakeRuntime implements PreprodRuntime {
 
   async submit(unsigned: { txId: string; cbor: string }, _witnesses: string[]) {
     this.submitCalls += 1;
+    if (this.failSubmit) {
+      throw new Error("socket hang up after send");
+    }
     await this.ledger.set({
       paymentId: request.paymentId,
       kind: "settlement",
@@ -194,6 +208,67 @@ describe("PreprodService", () => {
     expect(state.txRef).toBe("tx-body-hash");
     expect(state.state).toBe("sent");
     expect(state.reconciliationRequired).toBe(false);
+  });
+
+  it("allows confirming the same hash when the treasury balance is low", async () => {
+    const { ledger } = await ledgerAtTempPath();
+    const runtime = new FakeRuntime(ledger);
+    const service = serviceFor(ledger, runtime);
+    await prepareAndSign(service);
+    await service.submit();
+    runtime.lowTreasury = true;
+
+    const status = await service.status();
+    expect(status.network.valid).toBe(true);
+    expect(status.treasury?.active).toBe(false);
+    expect(status.ready).toBe(false);
+
+    const result = await service.confirm();
+    expect(result.status).toBe("confirmed");
+    expect(runtime.confirmCalls).toBe(1);
+    expect(runtime.submitCalls).toBe(1);
+  });
+
+  it("offers same-hash recovery after a lost submit acknowledgement", async () => {
+    const { ledger } = await ledgerAtTempPath();
+    const runtime = new FakeRuntime(ledger);
+    const service = serviceFor(ledger, runtime);
+    await prepareAndSign(service);
+    runtime.failSubmit = true;
+
+    await expect(service.submit()).rejects.toMatchObject({
+      reconciliationRequired: true,
+      txRef: "tx-body-hash",
+    });
+    const state = await service.state();
+    expect(state.reconciliationRequired).toBe(true);
+    expect(state.state).toBe("sending");
+    expect(state.txRef).toBe("tx-body-hash");
+    expect(state.prepared).toBeNull();
+
+    const result = await service.confirm();
+    expect(result).toEqual({ txRef: "tx-body-hash", status: "confirmed" });
+    expect(runtime.buildCalls).toBe(1);
+    expect(runtime.submitCalls).toBe(1);
+    expect(runtime.confirmCalls).toBe(1);
+  });
+
+  it("invalidates a prepared payment and refuses to sign it", async () => {
+    const { ledger } = await ledgerAtTempPath();
+    const runtime = new FakeRuntime(ledger);
+    const service = serviceFor(ledger, runtime);
+    await service.prepare();
+    await service.sign("producer");
+
+    const state = await service.invalidatePrepared();
+    expect(state.prepared).toBeNull();
+    await expect(service.sign("consignee")).rejects.toMatchObject({
+      message: expect.stringContaining("No hay una liquidación preparada"),
+    });
+    await expect(service.submit()).rejects.toMatchObject({
+      message: expect.stringContaining("No hay una liquidación preparada"),
+    });
+    expect(runtime.submitCalls).toBe(0);
   });
 
   it("shows reconciliation and blocks rebuild on a non-PENDING confirm error", async () => {
