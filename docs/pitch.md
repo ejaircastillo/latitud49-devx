@@ -1,4 +1,4 @@
-# Latitud 49 Sur — pitch (borrador)
+# Latitud 49 Sur — pitch (versión para revisión)
 
 > **Borrador interno.** La demo usa datos sintéticos del fixture
 > [`spec/fixtures/tr-demo-001.v1.json`](../spec/fixtures/tr-demo-001.v1.json).
@@ -24,8 +24,8 @@ La custodia tiene un orden fijo: despacho → traspaso → recepción. Que el op
 Cardano respalda la **liquidación de prueba**:
 
 - los pagos salen de una tesorería que exige un mínimo de firmas sobre el mismo cuerpo de transacción;
-- cada pago lleva en la cadena una referencia al viaje, al lote y al digest de la evidencia;
-- un reintento no duplica el pago.
+- cada pago lleva en la cadena un memo con el tipo de pago, el viaje, el identificador del pago, el destinatario y el digest de la evidencia;
+- un reintento no duplica el pago. Si no se sabe si un pago ya entró (por ejemplo, se cortó la respuesta o la transacción todavía no aparece), el sistema consulta **el mismo hash** ya enviado en vez de emitir otro pago. Mientras no haya evidencia concluyente, el pago queda pendiente, no fallido.
 
 Cardano **no certifica la entrega física**. La cadena no cuenta cajas, no certifica que los documentos sean auténticos y no les da validez legal. La condición de cierre (100/100) la controla la aplicación, no el contrato. El contrato controla quién puede firmar los pagos y cuántas firmas hacen falta.
 
@@ -45,7 +45,7 @@ Lo que existe hoy es una demostración. No hubo ningún viaje real.
 - **Los actores, la recepción y los hitos (despacho, traspaso, recepción) son sintéticos.** Salen del fixture y no son firmas independientes de un transportista, un operador o un destinatario reales.
 - Los pagos usan solo tADA de prueba. La modalidad por defecto es mock.
 - La tesorería y el adaptador Cardano se probaron en un devnet local (Yaci DevKit). Ese trabajo está en revisión aparte y no forma parte de este documento.
-- **Hash de Preprod: pendiente.** Todavía no hay una transacción real en Preprod para citar.
+- **Hash de Preprod: pendiente.** Se completa cuando exista una transacción real en Preprod. Hasta entonces no se cita ninguno.
 
 ## Quién pagaría y por qué *(hipótesis)*
 
