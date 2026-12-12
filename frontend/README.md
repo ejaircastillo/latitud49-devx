@@ -46,7 +46,7 @@ status panel reports `off-chain/dist del PR #2 (OFFCHAIN_DIR)` as missing.
 ### 2. Local configuration
 
 ```bash
-cp frontend/.env.preprod.example frontend/.env.local
+cp frontend/.env.example frontend/.env.local
 ```
 
 Fill `frontend/.env.local` (gitignored; never commit it):

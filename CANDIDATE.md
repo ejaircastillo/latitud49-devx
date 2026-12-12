@@ -24,7 +24,7 @@ git checkout devx/integration-preprod
 
 npm --prefix off-chain install
 npm --prefix off-chain run build
-cp frontend/.env.preprod.example frontend/.env.local
+cp frontend/.env.example frontend/.env.local
 # Fill the provider key, deployment path, test wallets and addr_test1 recipient.
 ```
 

@@ -24,6 +24,19 @@ just test     # Build the blueprint, then run every component's tests in order
 just clean    # Remove build artifacts
 ```
 
+## Demo for reviewers
+
+`just frontend` opens the mock UI at `http://127.0.0.1:5173` with no
+configuration. Mock is the default and never touches a chain.
+
+Preprod is **opt-in** from the top bar. A live Preprod rehearsal needs a local
+`frontend/.env.local` (gitignored), an external Preprod provider, an active test
+treasury initialized with `just -f off-chain/Justfile treasury-init`, and test
+wallets funded only with test tADA. The full clean-clone steps, security
+boundaries and reload/reconciliation behavior are in
+[`frontend/README.md`](frontend/README.md). Never commit `.env.local`; Mainnet is
+refused.
+
 ## Development
 
 `build`, `test`, and `clean` run from the top level. Some components also expose a long-running `dev` — a watch mode, a local devnet, or a REPL. Not every component has one (it's optional), so check with `just -f <dir>/Justfile --list` and run it directly, e.g. `just -f <dir>/Justfile dev`.
