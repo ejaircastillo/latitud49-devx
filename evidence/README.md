@@ -1,9 +1,10 @@
 # Evidencias
 
-Todo lo que hay acá salió de redes de prueba (devnet local Yaci) y de builds y
-tests locales. **Nada de esta carpeta es evidencia Preprod todavía** (§3). No
-contiene claves, frases semilla ni API keys: solo hashes de transacciones,
-direcciones de prueba y key hashes públicos.
+Todo lo que hay acá salió de redes de prueba (Cardano Preprod y devnet local
+Yaci) y de builds y tests locales. Cada bloque indica su red: **Preprod**
+(magic 1), **Yaci** (magic 42) o **MOCK** (sin cadena). No contiene claves,
+frases semilla ni API keys: solo hashes de transacciones, direcciones de prueba
+y key hashes públicos.
 
 ## 1. Build y tests (logs en `logs/`)
 
@@ -70,27 +71,34 @@ con acuse previo (devuelve el txRef guardado sin llamar al proveedor) se
 prueban offline en
 `off-chain/src/cardano-adapter.test.ts` («a retry never pays twice»).
 
-## 3. Preprod: pendiente
+## 3. Cardano Preprod (magic 1)
 
-No se pudo correr desde el entorno de desarrollo: su red no permite llegar a
-Demeter/Blockfrost y no hay (ni debe haber en el repo) una API key ni una
-wallet de prueba con fondos. Para generar la evidencia Preprod:
+Ensayo del flujo real con la tesorería 2-de-3 existente, sin repetir
+`treasury-init` y sin `treasury-e2e`. El detalle, las capturas y los enlaces
+están en [`preprod/README.md`](preprod/README.md).
 
-1. En `off-chain/.env.local` (gitignored, nunca en Git):
-   `CARDANO_NETWORK=preprod`, `DEMETER_API_KEY=<key de Preprod>`,
-   `MNEMONIC=<frase de una wallet SOLO de prueba>`, e `INDEXER_URL` vacío.
-2. Fondear la cuenta 0 de esa frase con ≥ 140 tADA desde el faucet de Preprod
-   (≥ 80 tADA para `treasury-e2e`).
-3. Correr:
-   ```bash
-   just -f off-chain/Justfile adapter-e2e
-   just -f off-chain/Justfile treasury-e2e
-   ```
-4. Se escriben `evidence/adapter-preprod-<fecha>.json` y
-   `evidence/treasury-preprod-<fecha>.json` con enlaces a
-   `https://preprod.cardanoscan.io/transaction/<hash>`. Revisar que no tengan
-   secretos y subirlos en el mismo PR.
+| Dato | Valor |
+|---|---|
+| Red | Preprod, `network_magic = 1` |
+| Tesorería | `addr_test1wqjc48ue8vls4pw7s44a5zxzs2y3pvyrxx6zv5h53u2dv8gwrhs8g` |
+| Config policy ID | `f5855ac4a938639fb5d4027be7345791710754331120bd8b950883db` |
+| Smart Wallet hash | `258a9f993b3f0a85de856bda08c2828910b08331b42652f48f14d61d` |
+| Depósito 102 tADA | [`6e09a0b0…fc844`](https://preprod.cexplorer.io/tx/6e09a0b0a7811430cf32705222c2cf445dc86e39ac1dcc8a497e66f3f50fc844) |
+| Cuerpo de liquidación | `615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f` |
+| Destinatario de prueba | `addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf` |
+
+Resultados del ensayo:
+
+- **98/100:** incidencia `INC-DEMO-001` abierta, liquidación y cierre
+  `pending`, `state: "none"` y **cero envíos**.
+- **100/100:** una sola liquidación de **70 tADA** preparada, con **2/2
+  firmas** (`producer` y `consignee`) sobre el mismo cuerpo. El envío queda a
+  confirmación del operador en la UI.
+
+Los logs de build y tests del candidato final están en
+[`logs/`](logs/): `preprod-final-just-build.log`,
+`preprod-final-just-test.log` y `preprod-final-just-test-frontend.log`.
 
 Según la spec (§8, §12), la aceptación Preprod requiere `networkName:
 "preprod"`, `networkMagic: 1` observado, `txRef` no mock y `confirmed`
-observado: es lo que registra `adapter-preprod-*.json`.
+observado.

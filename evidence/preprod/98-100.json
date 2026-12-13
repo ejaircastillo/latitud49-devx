@@ -1,0 +1,35 @@
+{
+  "capturedAt": "2026-12-13T04:30:02Z",
+  "network": "preprod",
+  "networkMagic": 1,
+  "scenario": "98/100",
+  "receipt": {
+    "declaredBoxes": 100,
+    "receivedBoxes": 98,
+    "damagedBoxes": 2,
+    "condition": "damaged"
+  },
+  "incident": {
+    "id": "INC-DEMO-001",
+    "state": "open",
+    "reason": "receipt_mismatch",
+    "settlement": "pending",
+    "closure": "pending"
+  },
+  "payment": {
+    "paymentId": "PAY-SET-DEMO-001",
+    "state": "none",
+    "txRef": null,
+    "prepared": null
+  },
+  "treasury": {
+    "address": "addr_test1wqjc48ue8vls4pw7s44a5zxzs2y3pvyrxx6zv5h53u2dv8gwrhs8g",
+    "balanceTAda": "103.500000",
+    "threshold": 2
+  },
+  "screenshots": [
+    "evidence/preprod/98-100-custodia.png",
+    "evidence/preprod/98-100-incidencia.png"
+  ],
+  "note": "No se creó ledger de pago ni se envió ninguna transacción en este escenario."
+}

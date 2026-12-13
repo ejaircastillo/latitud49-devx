@@ -9,6 +9,29 @@ just test-frontend
 just build-frontend
 ```
 
+## Resultado del ensayo Preprod
+
+Red **Cardano Preprod** (`network_magic = 1`), candidato
+`6cf38ab641427be5ae943e6f7f43ce0b86df4690`. No es MOCK ni Yaci.
+
+| Identificador público | Valor |
+|---|---|
+| Tesorería 2-de-3 | `addr_test1wqjc48ue8vls4pw7s44a5zxzs2y3pvyrxx6zv5h53u2dv8gwrhs8g` |
+| Config policy ID | `f5855ac4a938639fb5d4027be7345791710754331120bd8b950883db` |
+| Config address | `addr_test1wr6c2kky4yux88a46sp8hee527ghzp65xvgjp0vtj5yg8kcrrjgzk` |
+| Smart Wallet hash | `258a9f993b3f0a85de856bda08c2828910b08331b42652f48f14d61d` |
+| Wallet unit | `258a9f993b3f0a85de856bda08c2828910b08331b42652f48f14d61d5452454153555259` |
+| Admin key hash | `72a97c35ccacc77c0725bea22a8a0a7f1a481a807f5c5332e48229ee` |
+| Destinatario de prueba | `addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf` |
+| Cuerpo de la liquidación | `615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f` |
+
+- **98/100:** incidencia `INC-DEMO-001`, liquidación y cierre `pending`,
+  `state: "none"` y cero envíos.
+- **100/100:** una sola liquidación de **70 tADA**, con **2/2 firmas**
+  (`producer` y `consignee`) sobre el mismo cuerpo; el botón **Enviar a
+  Preprod** queda para la confirmación explícita del operador.
+- Capturas y JSON público: [`../evidence/preprod/`](../evidence/preprod/).
+
 ## Preprod mode
 
 Preprod is **opt-in**. Pick `Preprod` in the top bar; the settlement page then

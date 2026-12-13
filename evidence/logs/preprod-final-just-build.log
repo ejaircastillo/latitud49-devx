@@ -1,0 +1,23 @@
+[1m[36m▶ on-chain · building · Aiken[0m
+    Compiling latitud49-devx/on-chain 0.0.0 (.)
+    Resolving latitud49-devx/on-chain
+   Downloaded 1 package in 1.90s from network
+      Fetched 1 package in 1.90s from cache
+    Compiling aiken-lang/stdlib v4.0.0 (./build/packages/aiken-lang-stdlib)
+    Compiling input-output-hk/contracts-library-aiken v0.2.0 (./build/packages/input-output-hk-contracts-library-aiken)
+   Generating project's blueprint (./plutus.json)
+      Summary 0 errors, 0 warnings
+[1m[36m▶ off-chain · building · MeshJS[0m
+Bundled 4 validators from blueprint.
+[1m[36m▶ frontend · building · Vite[0m
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 49 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.67 kB │ gzip:  0.41 kB
+dist/assets/index-DhF9nMx5.css   27.49 kB │ gzip:  6.00 kB
+dist/assets/index-CLyG_cRJ.js   323.03 kB │ gzip: 98.32 kB
+
+✓ built in 675ms
+[1m[32m✓ Build complete[0m

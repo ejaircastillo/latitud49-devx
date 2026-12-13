@@ -2,8 +2,15 @@
 /target/
 build/
 dist/
+blueprint/plutus.json
+on-chain/plutus.json
 # Generated code (e.g. blueprint bundled into the off-chain library)
 *.generated.ts
+
+# Local devnet logs and history
+devnet/.yaci-devnet.log
+devnet/logs/
+devnet/yaci-cli.history
 
 # Dependencies
 node_modules/
