@@ -1,0 +1,34 @@
+{
+  "source": "koios preprod /tx_utxos",
+  "txRef": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+  "inputCount": 2,
+  "outputCount": 3,
+  "inputs": [
+    {
+      "txHash": "6e09a0b0a7811430cf32705222c2cf445dc86e39ac1dcc8a497e66f3f50fc844",
+      "outputIndex": 1,
+      "address": "addr_test1qpe2jlp4ejkvwlq8ykl2y252pfl35jq6spl4c5ejujpznm32g6w4v83d5hg8hvpfcqw6wxx44pnn2u5ag42wtqglxq4qw8wzpd",
+      "lovelace": "9892270818"
+    },
+    {
+      "txHash": "6e09a0b0a7811430cf32705222c2cf445dc86e39ac1dcc8a497e66f3f50fc844",
+      "outputIndex": 0,
+      "address": "addr_test1wqjc48ue8vls4pw7s44a5zxzs2y3pvyrxx6zv5h53u2dv8gwrhs8g",
+      "lovelace": "103500000"
+    }
+  ],
+  "outputs": [
+    {
+      "address": "addr_test1qpe2jlp4ejkvwlq8ykl2y252pfl35jq6spl4c5ejujpznm32g6w4v83d5hg8hvpfcqw6wxx44pnn2u5ag42wtqglxq4qw8wzpd",
+      "lovelace": "9891774937"
+    },
+    {
+      "address": "addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf",
+      "lovelace": "70000000"
+    },
+    {
+      "address": "addr_test1wqjc48ue8vls4pw7s44a5zxzs2y3pvyrxx6zv5h53u2dv8gwrhs8g",
+      "lovelace": "33500000"
+    }
+  ]
+}

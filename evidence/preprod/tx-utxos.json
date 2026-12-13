@@ -1,91 +1,57 @@
 {
+  "source": "blockfrost-compatible provider (Demeter)",
+  "note": "La respuesta incluye la entrada de referencia de config y lista dos veces la entrada del productor 6e09…:1. Koios reporta 2 inputs y 3 outputs (ver tx-utxos-koios.json); la salida de 70 tADA al destinatario es única.",
   "hash": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+  "keys": [
+    "hash",
+    "inputs",
+    "outputs"
+  ],
   "inputs": [
     {
+      "txHash": "3edf3e83306ef2a05252997dd0714250dfd1bf6c7b7d5934ef7d280362a077a4",
+      "outputIndex": 0,
       "address": "addr_test1wr6c2kky4yux88a46sp8hee527ghzp65xvgjp0vtj5yg8kcrrjgzk",
-      "amount": [
-        {
-          "unit": "lovelace",
-          "quantity": "3000000"
-        },
-        {
-          "unit": "f5855ac4a938639fb5d4027be7345791710754331120bd8b950883db73657474696e6773",
-          "quantity": "1"
-        }
-      ]
+      "lovelace": "3000000"
     },
     {
+      "txHash": "6e09a0b0a7811430cf32705222c2cf445dc86e39ac1dcc8a497e66f3f50fc844",
+      "outputIndex": 0,
       "address": "addr_test1wqjc48ue8vls4pw7s44a5zxzs2y3pvyrxx6zv5h53u2dv8gwrhs8g",
-      "amount": [
-        {
-          "unit": "lovelace",
-          "quantity": "103500000"
-        },
-        {
-          "unit": "258a9f993b3f0a85de856bda08c2828910b08331b42652f48f14d61d5452454153555259",
-          "quantity": "1"
-        }
-      ]
+      "lovelace": "103500000"
     },
     {
+      "txHash": "6e09a0b0a7811430cf32705222c2cf445dc86e39ac1dcc8a497e66f3f50fc844",
+      "outputIndex": 1,
       "address": "addr_test1qpe2jlp4ejkvwlq8ykl2y252pfl35jq6spl4c5ejujpznm32g6w4v83d5hg8hvpfcqw6wxx44pnn2u5ag42wtqglxq4qw8wzpd",
-      "amount": [
-        {
-          "unit": "lovelace",
-          "quantity": "9892270818"
-        }
-      ]
+      "lovelace": "9892270818"
     },
     {
+      "txHash": "6e09a0b0a7811430cf32705222c2cf445dc86e39ac1dcc8a497e66f3f50fc844",
+      "outputIndex": 1,
       "address": "addr_test1qpe2jlp4ejkvwlq8ykl2y252pfl35jq6spl4c5ejujpznm32g6w4v83d5hg8hvpfcqw6wxx44pnn2u5ag42wtqglxq4qw8wzpd",
-      "amount": [
-        {
-          "unit": "lovelace",
-          "quantity": "9892270818"
-        }
-      ]
+      "lovelace": "9892270818"
     }
   ],
   "outputs": [
     {
       "address": "addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf",
-      "amount": [
-        {
-          "unit": "lovelace",
-          "quantity": "70000000"
-        }
-      ]
+      "lovelace": "70000000"
     },
     {
       "address": "addr_test1wqjc48ue8vls4pw7s44a5zxzs2y3pvyrxx6zv5h53u2dv8gwrhs8g",
-      "amount": [
-        {
-          "unit": "lovelace",
-          "quantity": "33500000"
-        },
-        {
-          "unit": "258a9f993b3f0a85de856bda08c2828910b08331b42652f48f14d61d5452454153555259",
-          "quantity": "1"
-        }
-      ]
+      "lovelace": "33500000"
     },
     {
       "address": "addr_test1qpe2jlp4ejkvwlq8ykl2y252pfl35jq6spl4c5ejujpznm32g6w4v83d5hg8hvpfcqw6wxx44pnn2u5ag42wtqglxq4qw8wzpd",
-      "amount": [
-        {
-          "unit": "lovelace",
-          "quantity": "9891774937"
-        }
-      ]
+      "lovelace": "9891774937"
     },
     {
       "address": "addr_test1qpe2jlp4ejkvwlq8ykl2y252pfl35jq6spl4c5ejujpznm32g6w4v83d5hg8hvpfcqw6wxx44pnn2u5ag42wtqglxq4qw8wzpd",
-      "amount": [
-        {
-          "unit": "lovelace",
-          "quantity": "9891526996"
-        }
-      ]
+      "lovelace": "9891526996"
     }
-  ]
+  ],
+  "collateralInputs": [],
+  "collateralOutputs": [],
+  "referenceInputs": []
 }

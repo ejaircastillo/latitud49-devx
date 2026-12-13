@@ -92,6 +92,12 @@ mismo cuerpo como `txRef`; no se reconstruyó ni se reenvió nada.
   [`onchain-verification.json`](onchain-verification.json) y
   [`tx-utxos.json`](tx-utxos.json).
 
+Koios reporta **2 inputs y 3 outputs**. La respuesta del proveedor
+Blockfrost-compatible incluye además la entrada de referencia de config y lista
+dos veces la entrada del productor `6e09…:1`; se conserva tal como la devolvió
+el proveedor y no afecta la salida única de 70 tADA. Ver
+[`tx-utxos-koios.json`](tx-utxos-koios.json) y [`tx-utxos.json`](tx-utxos.json).
+
 No hubo segundo envío, no se usó Mainnet y no se cerró la tesorería.
 
 ## Reproducción

@@ -19,6 +19,13 @@
       "tAda": "33.500000"
     }
   },
+  "koiosSummary": {
+    "inputCount": 2,
+    "outputCount": 3,
+    "recipientOutputLovelace": "70000000",
+    "treasuryChangeLovelace": "33500000",
+    "producerChangeLovelace": "9891774937"
+  },
   "recipientAddressInfo": {
     "balanceLovelace": "70000000",
     "unspentUtxoCount": 1,
