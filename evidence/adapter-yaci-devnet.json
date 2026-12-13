@@ -1,0 +1,130 @@
+{
+  "network": "yaci-devnet",
+  "deployment": {
+    "config": {
+      "seedUtxo": {
+        "txHash": "2eda520fe5c95ada2745e5682e7b3e386fad9b12a423b09f72c98cfe46c650fb",
+        "outputIndex": 0
+      },
+      "authKeyHash": "8621ce55dc72f90c62008cfb76a34c9236ba5cc7e38e1f0ff969f998",
+      "applyDelay": 0
+    },
+    "walletSeed": {
+      "txHash": "d3a1ad78c999212aff1adcf78e7082c129e1866749ef9b7ca71435799da993b7",
+      "outputIndex": 1
+    },
+    "adminKeyHash": "8621ce55dc72f90c62008cfb76a34c9236ba5cc7e38e1f0ff969f998",
+    "walletTokenName": "5452454153555259"
+  },
+  "connected": {
+    "address": "addr_test1qra8uudvgw2wsz7p6dcrdn9r2hl77ups05ppqz4svv4d6sd770mcjjk5mw7z6ue6mz8gsp0tn3uy88usgez0yex5kaqslnsd5w",
+    "networkName": "yaci-devnet",
+    "networkMagic": 42
+  },
+  "payments": [
+    {
+      "kind": "advance",
+      "paymentId": "PAY-ADV-DEMO-001",
+      "amountTAda": "30.000000",
+      "txRef": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "status": "confirmed",
+      "blockHeight": 199,
+      "signers": [
+        "fa7e71ac4394e80bc1d37036cca355ffef70307d02100ab0632add41",
+        "1dee498ad12127652732442af4001bc0661590035bc53748ccbe96f8"
+      ]
+    },
+    {
+      "kind": "settlement",
+      "paymentId": "PAY-SET-DEMO-001",
+      "amountTAda": "70.000000",
+      "txRef": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "status": "confirmed",
+      "blockHeight": 201,
+      "signers": [
+        "fa7e71ac4394e80bc1d37036cca355ffef70307d02100ab0632add41",
+        "a71219d0108f3fb93b04ca00dd238c933f85157e851b4fa93b0c7a1a"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "step": "launch config Settings (2-of-3)",
+      "outcome": "confirmed",
+      "txHash": "d3a1ad78c999212aff1adcf78e7082c129e1866749ef9b7ca71435799da993b7"
+    },
+    {
+      "step": "mint treasury wallet",
+      "outcome": "confirmed",
+      "txHash": "fdf5421c93a7ba176d2dfbb52d79e6d73968c0d2bb01c78baec8f5df96201166"
+    },
+    {
+      "step": "deposit the freight (producer)",
+      "outcome": "confirmed",
+      "txHash": "ca37be834c1a47e085100331da9d47ad41b27bc3fe41979d5383427901dd2aec"
+    },
+    {
+      "step": "advance: producer only",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "bodyHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "detail": "MISSING_SIGNATURES missing [\"1dee498ad12127652732442af4001bc0661590035bc53748ccbe96f8\"]"
+    },
+    {
+      "step": "advance: submitted",
+      "outcome": "confirmed",
+      "txHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "bodyHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d"
+    },
+    {
+      "step": "advance: confirmed",
+      "outcome": "confirmed",
+      "txHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "detail": "block 199"
+    },
+    {
+      "step": "advance: retry (submit again + build again)",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "txHash": "f172113d3475f925d36667ae5619c04f9831782a247d0d0e355b3a5997f8599d",
+      "detail": "same hash found on chain; build refused ALREADY_PAID; nothing sent"
+    },
+    {
+      "step": "settlement: producer only",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "bodyHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "detail": "MISSING_SIGNATURES missing [\"a71219d0108f3fb93b04ca00dd238c933f85157e851b4fa93b0c7a1a\"]"
+    },
+    {
+      "step": "settlement: submitted",
+      "outcome": "confirmed",
+      "txHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "bodyHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b"
+    },
+    {
+      "step": "settlement: confirmed",
+      "outcome": "confirmed",
+      "txHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "detail": "block 201"
+    },
+    {
+      "step": "settlement: retry (submit again + build again)",
+      "outcome": "rejected",
+      "rejectedBy": "client",
+      "txHash": "b21b869a96a84a747e54eb196921f40a1418671fab16cdc087c9a34d09adcf1b",
+      "detail": "same hash found on chain; build refused ALREADY_PAID; nothing sent"
+    },
+    {
+      "step": "close wallet (admin)",
+      "outcome": "confirmed",
+      "txHash": "467e79af17d78d4fc5a9f6516554a28cca222897f3a865c9490423c07b006b50"
+    },
+    {
+      "step": "close config (admin)",
+      "outcome": "confirmed",
+      "txHash": "ffb3a70ff4a1cde84c10eb30ecb26c4da35008e6909122613550ca42659ba6c8"
+    }
+  ],
+  "carrierReceivedLovelace": "100000000"
+}

@@ -1,0 +1,58 @@
+{
+  "network": "preprod",
+  "networkMagic": 1,
+  "txRef": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+  "explorer": "https://preprod.cexplorer.io/tx/e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+  "explorerHttpStatus": 200,
+  "blockHeight": 5524999,
+  "confirmationsAtCapture": 7,
+  "feeLovelace": "495881",
+  "outputs": {
+    "recipient": {
+      "address": "addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf",
+      "lovelace": "70000000",
+      "tAda": "70.000000"
+    },
+    "treasuryChange": {
+      "address": "addr_test1wqjc48ue8vls4pw7s44a5zxzs2y3pvyrxx6zv5h53u2dv8gwrhs8g",
+      "lovelace": "33500000",
+      "tAda": "33.500000"
+    }
+  },
+  "koiosSummary": {
+    "inputCount": 2,
+    "outputCount": 3,
+    "recipientOutputLovelace": "70000000",
+    "treasuryChangeLovelace": "33500000",
+    "producerChangeLovelace": "9891774937"
+  },
+  "recipientAddressInfo": {
+    "balanceLovelace": "70000000",
+    "unspentUtxoCount": 1,
+    "utxoTxHash": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+    "blockHeight": 5524999
+  },
+  "localLedger": {
+    "recordCount": 1,
+    "paymentId": "PAY-SET-DEMO-001",
+    "state": "confirmed",
+    "txRef": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+    "blockHeight": 5524999
+  },
+  "uiTransition": {
+    "before": {
+      "trip": "En curso",
+      "payment": "Enviado, esperando confirmación"
+    },
+    "after": {
+      "trip": "Conforme",
+      "payment": "Confirmado en Preprod"
+    }
+  },
+  "notes": [
+    "Un solo envío: el ledger local tiene un único registro y el destinatario tiene un único UTxO de 70 tADA.",
+    "El cierre se mostró recién después de consultar la confirmación del mismo hash.",
+    "Después del pago la tesorería queda abierta con 33,5 tADA, por debajo del umbral de 72 tADA para otra liquidación; por eso el panel la marca Inactiva. No se cerró la wallet ni la config.",
+    "No se reconstruyó ni se reenvió nada. Los cuerpos anteriores expiraron sin enviarse."
+  ]
+}

@@ -56,5 +56,26 @@ create token lovelace: _install
 redeem txhash: _install
     npx tsx src/cli.ts redeem {{txhash}}
 
+# Treasury (Settings + Smart Wallet, 2-of-3) end-to-end scenario on the chain
+# ../.env selects: a local devnet (INDEXER_URL) or Demeter for CARDANO_NETWORK.
+# TEST NETWORKS ONLY (refuses mainnet). Preprod evidence run:
+#   CARDANO_NETWORK=preprod just -f off-chain/Justfile treasury-e2e
+# needs DEMETER_API_KEY (preprod) and a test MNEMONIC in .env.local whose
+# account 0 holds >= 80 test ADA. Writes ../evidence/treasury-<network>-*.json.
+treasury-e2e delay="60000": _install
+    npx tsx src/cli.ts treasury-e2e {{delay}}
+
+# Cardano adapter payments (advance + settlement, 2 signatures each), test
+# networks only. On Preprod: CARDANO_NETWORK=preprod, DEMETER_API_KEY and a
+# test MNEMONIC whose account 0 holds >= 140 tADA. Writes ../evidence/adapter-*.json.
+adapter-e2e: _install
+    npx tsx src/cli.ts adapter-e2e
+
+# Launch a 2-of-3 test treasury, mint it, deposit 102 tADA and write the public
+# deployment JSON. Leaves the wallet/config ACTIVE for the UI. Does not close
+# anything and never writes a secret.
+treasury-init: _install
+    npx tsx src/treasury-init.ts
+
 clean:
     @rm -rf node_modules dist

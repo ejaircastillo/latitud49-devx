@@ -1,19 +1,29 @@
 import { Badge, MockBadge } from "./Badges";
 import { Card, CardHeader, DataList, Money } from "./Page";
+import { ConfirmationErrorNotice } from "./ConfirmationErrorNotice";
 import { Icon } from "./Icons";
+import { PendingConfirmation } from "./PendingConfirmation";
 import { selectStatusLabel } from "../domain/trip";
-import type { PaymentIntent } from "../domain/types";
+import type { PaymentIntent, ScenarioState } from "../domain/types";
 
 export function PaymentPanel({
   payment,
   title,
   description,
   evidenceDigest,
+  onRefreshConfirmation,
+  isCheckingConfirmation = false,
+  settlementPhase,
+  confirmationError,
 }: {
   payment: PaymentIntent;
   title: string;
   description: string;
   evidenceDigest?: string;
+  onRefreshConfirmation?: () => void;
+  isCheckingConfirmation?: boolean;
+  settlementPhase?: ScenarioState["settlementPhase"];
+  confirmationError?: string | null;
 }) {
   const tone =
     payment.status === "confirmed"
@@ -77,6 +87,25 @@ export function PaymentPanel({
         ]}
       />
       <PaymentSteps status={payment.status} />
+      {payment.status === "submitted" &&
+      payment.txRef &&
+      onRefreshConfirmation ? (
+        <div className="payment-pending">
+          {confirmationError ? (
+            <ConfirmationErrorNotice
+              message={confirmationError}
+              isChecking={isCheckingConfirmation}
+              onRetry={onRefreshConfirmation}
+            />
+          ) : settlementPhase === "awaiting_confirmation" ? (
+            <PendingConfirmation
+              txRef={payment.txRef}
+              isChecking={isCheckingConfirmation}
+              onRefresh={onRefreshConfirmation}
+            />
+          ) : null}
+        </div>
+      ) : null}
       {payment.status !== "confirmed" ? (
         <div className="notice-row compact-notice">
           <div className="notice-icon notice-icon-amber">

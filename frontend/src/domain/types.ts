@@ -22,6 +22,7 @@ export type PaymentStatus = "pending" | "signed" | "submitted" | "confirmed" | "
 export type CompatibilityStatus = "compatible" | "incompatible";
 export type Light = "green" | "yellow" | "red";
 export type RuntimeMode = "mock" | "preprod";
+export type ScenarioMode = "mock" | "preprod";
 
 export interface ActorRef {
   actorId: string;
@@ -278,7 +279,8 @@ export interface ScenarioState {
   custody: CustodyEvent[];
   receipt: Receipt | null;
   incident: Incident | null;
-  settlementPhase: "idle" | "signing" | "submitting" | "confirming";
+  settlementPhase: "idle" | "signing" | "submitting" | "confirming" | "awaiting_confirmation" | "confirmation_error";
+  confirmationError: string | null;
 }
 
 export interface SemaphoreState {

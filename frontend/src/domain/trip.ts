@@ -39,6 +39,7 @@ export function createInitialState(): ScenarioState {
     receipt: null,
     incident: null,
     settlementPhase: "idle",
+    confirmationError: null,
   };
 }
 

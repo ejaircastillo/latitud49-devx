@@ -4,10 +4,12 @@ import { Card, CardHeader, DataList, Money, PageHeader } from "../components/Pag
 import { PaymentPanel } from "../components/PaymentPanel";
 import { Icon } from "../components/Icons";
 import { fixture } from "../data/fixture";
+import { PreprodPanel } from "../preprod/PreprodPanel";
 import { useScenario } from "../state/ScenarioContext";
 
 export function SettlementPage() {
-  const { scenario } = useScenario();
+  const { scenario, mode, isCheckingConfirmation, refreshConfirmation } =
+    useScenario();
   const settlement = scenario.payments.settlement;
   const incident = scenario.incident;
 
@@ -26,18 +28,35 @@ export function SettlementPage() {
             <Badge tone="green" icon="check">
               Confirmada
             </Badge>
+          ) : settlement.status === "submitted" ? (
+            scenario.confirmationError ? (
+              <Badge tone="red" icon="alert">
+                Error de consulta
+              </Badge>
+            ) : (
+              <Badge tone="amber">Enviado</Badge>
+            )
           ) : (
             <Badge tone="amber">Pendiente</Badge>
           )
         }
       />
 
-      <div className="two-column">
+      {mode === "preprod" ? (
+        <PreprodPanel />
+      ) : (
+        <div className="two-column">
         <PaymentPanel
           payment={settlement}
           title="Liquidación del flete"
           description="Se habilita después de la recepción conforme 100/100 y la verificación del productor."
           evidenceDigest={scenario.receipt?.evidenceDigest ?? scenario.document.evidenceDigest}
+          onRefreshConfirmation={
+            settlement.status === "submitted" ? refreshConfirmation : undefined
+          }
+          isCheckingConfirmation={isCheckingConfirmation}
+          settlementPhase={scenario.settlementPhase}
+          confirmationError={scenario.confirmationError}
         />
 
         <Card>
@@ -74,6 +93,41 @@ export function SettlementPage() {
                 <Money amount={settlement.amountTAda} size="sm" />
               </div>
             </div>
+          ) : scenario.confirmationError ? (
+            <div className="confirmation-error-summary">
+              <div className="confirmation-error-icon">
+                <Icon name="alert" size={22} />
+              </div>
+              <div>
+                <h2>No se pudo consultar la confirmación</h2>
+                <p>{scenario.confirmationError}</p>
+                <p>
+                  El pago sigue enviado y conserva el mismo txRef. No se
+                  reconstruye ni se reenvía.
+                </p>
+                {settlement.txRef ? (
+                  <span className="mono break-all">{settlement.txRef}</span>
+                ) : null}
+              </div>
+            </div>
+          ) : settlement.status === "submitted" &&
+            scenario.settlementPhase === "awaiting_confirmation" ? (
+            <div className="pending-summary">
+              <div className="pending-summary-icon">
+                <Icon name="wallet" size={22} />
+              </div>
+              <div>
+                <h2>Enviado, esperando confirmación</h2>
+                <p>
+                  La transacción ya fue enviada. Se conserva el mismo hash; no se
+                  reconstruye ni se reenvía. Usá “Consultar de nuevo” en la tarjeta
+                  de liquidación.
+                </p>
+                {settlement.txRef ? (
+                  <span className="mono break-all">{settlement.txRef}</span>
+                ) : null}
+              </div>
+            </div>
           ) : (
             <>
               <p className="card-lead">
@@ -104,7 +158,8 @@ export function SettlementPage() {
             ]}
           />
         </Card>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

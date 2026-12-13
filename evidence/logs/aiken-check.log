@@ -1,0 +1,266 @@
+    Compiling latitud49-devx/on-chain 0.0.0 (.)
+    Compiling aiken-lang/stdlib v4.0.0 (./build/packages/aiken-lang-stdlib)
+    Compiling input-output-hk/contracts-library-aiken v0.2.0 (./build/packages/input-output-hk-contracts-library-aiken)
+   Collecting all tests scenarios across all modules
+      Testing ...
+{
+  "seed": 3288609056,
+  "summary": {
+    "total": 22,
+    "passed": 22,
+    "failed": 0,
+    "kind": {
+      "unit": 22,
+      "property": 0
+    }
+  },
+  "modules": [
+    {
+      "name": "giftcard",
+      "summary": {
+        "total": 7,
+        "passed": 7,
+        "failed": 0,
+        "kind": {
+          "unit": 7,
+          "property": 0
+        }
+      },
+      "tests": [
+        {
+          "title": "success_mint",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 41214,
+            "cpu": 13759964
+          }
+        },
+        {
+          "title": "fail_mint_with_wrong_amount",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 40813,
+            "cpu": 13667059
+          }
+        },
+        {
+          "title": "fail_mint_without_param_utxo",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 42703,
+            "cpu": 14187792
+          },
+          "traces": [
+            "the validator crashed / exited prematurely",
+            "expect Some(_input) =\r\n          list.find(inputs, fn(input) { input.output_reference == utxo_ref })"
+          ]
+        },
+        {
+          "title": "success_burn_and_redeem_when_live",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 147752,
+            "cpu": 47330572
+          }
+        },
+        {
+          "title": "fail_redeem_when_paused",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 125551,
+            "cpu": 40541231
+          }
+        },
+        {
+          "title": "fail_redeem_without_settings_reference",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 21125,
+            "cpu": 5479264
+          },
+          "traces": [
+            "unexpected empty list\n         List Con(\n                  ProtoList(\n                      Data,\n                      [],\n                  ),\n              )"
+          ]
+        },
+        {
+          "title": "fail_redeem_with_wrong_amount",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 127117,
+            "cpu": 41072349
+          }
+        }
+      ]
+    },
+    {
+      "name": "treasury_threshold.test",
+      "summary": {
+        "total": 15,
+        "passed": 15,
+        "failed": 0,
+        "kind": {
+          "unit": 15,
+          "property": 0
+        }
+      },
+      "tests": [
+        {
+          "title": "two_of_three_ab_authorizes",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 194672,
+            "cpu": 59208336
+          }
+        },
+        {
+          "title": "two_of_three_bc_authorizes",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 194672,
+            "cpu": 59208336
+          }
+        },
+        {
+          "title": "three_of_three_authorizes",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 196640,
+            "cpu": 59821940
+          }
+        },
+        {
+          "title": "outsider_signature_is_ignored_not_harmful",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 204062,
+            "cpu": 61917495
+          }
+        },
+        {
+          "title": "one_of_three_is_rejected",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 190375,
+            "cpu": 57895728
+          }
+        },
+        {
+          "title": "no_signer_is_rejected",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 182147,
+            "cpu": 55476018
+          }
+        },
+        {
+          "title": "duplicate_signer_counts_once",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 196635,
+            "cpu": 59701834
+          }
+        },
+        {
+          "title": "outsider_does_not_complete_quorum",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 196635,
+            "cpu": 59701834
+          }
+        },
+        {
+          "title": "zero_threshold_is_rejected",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 159692,
+            "cpu": 49506390
+          }
+        },
+        {
+          "title": "threshold_above_members_is_rejected",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 167023,
+            "cpu": 51766816
+          }
+        },
+        {
+          "title": "duplicate_members_shrink_the_set",
+          "status": "pass",
+          "on_failure": "fail_immediately",
+          "execution_units": {
+            "mem": 153082,
+            "cpu": 47721666
+          }
+        },
+        {
+          "title": "missing_config_reference_is_rejected",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 21220,
+            "cpu": 5880732
+          },
+          "traces": [
+            "unexpected empty list\n         List Con(\n                  ProtoList(\n                      Data,\n                      [],\n                  ),\n              )"
+          ]
+        },
+        {
+          "title": "config_under_foreign_policy_is_ignored",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 64053,
+            "cpu": 21718773
+          },
+          "traces": [
+            "unexpected empty list\n         List Con(\n                  ProtoList(\n                      Data,\n                      [],\n                  ),\n              )"
+          ]
+        },
+        {
+          "title": "config_utxo_with_extra_assets_is_rejected",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 84669,
+            "cpu": 26628502
+          },
+          "traces": [
+            "unexpected empty list\n         List Con(\n                  ProtoList(\n                      Data,\n                      [],\n                  ),\n              )"
+          ]
+        },
+        {
+          "title": "config_without_inline_datum_is_rejected",
+          "status": "pass",
+          "on_failure": "succeed_eventually",
+          "execution_units": {
+            "mem": 65047,
+            "cpu": 24217876
+          },
+          "traces": [
+            "the validator crashed / exited prematurely",
+            "expect InlineDatum(datum) = settings_input.output.datum"
+          ]
+        }
+      ]
+    }
+  ]
+}
+      Summary 22 checks, 0 errors, 0 warnings

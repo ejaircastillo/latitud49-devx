@@ -24,5 +24,9 @@ against: if the code and the spec disagree, one of them is wrong.
 - [`latitud49-sur.md`](latitud49-sur.md): product and integration spec for the
   Latitud 49 Sur DevX flow, with the shared synthetic fixture under
   [`fixtures/`](fixtures/).
+- [`treasury.md`](treasury.md): M-of-N treasury (contracts-library Settings +
+  Smart Wallet) behind the Cardano adapter's advance and settlement payments.
+- [`close.md`](close.md): closing the treasury (wallet, then config); not a
+  payment and not M-of-N.
 - [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
   generated project. Replace it with your own protocol's spec.

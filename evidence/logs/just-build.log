@@ -1,0 +1,9 @@
+▶ on-chain · building · Aiken
+    Compiling latitud49-devx/on-chain 0.0.0 (.)
+    Compiling aiken-lang/stdlib v4.0.0 (./build/packages/aiken-lang-stdlib)
+    Compiling input-output-hk/contracts-library-aiken v0.2.0 (./build/packages/input-output-hk-contracts-library-aiken)
+   Generating project's blueprint (./plutus.json)
+      Summary 0 errors, 0 warnings
+▶ off-chain · building · MeshJS
+Bundled 4 validators from blueprint.
+✓ Build complete

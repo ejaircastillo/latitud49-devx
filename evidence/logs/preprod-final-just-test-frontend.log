@@ -1,0 +1,27 @@
+[1m[36m▶ frontend · testing · Vitest[0m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/mnt/c/Users/Emanuel/Projects/latitud49-devx/frontend[39m
+
+ [32m✓[39m src/preprod/PreprodPanel.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 694[2mms[22m[39m
+   [32m✓[39m Preprod panel [2m(3)[22m
+     [33m[2m✓[22m[39m requires two signatures and one submit, then keeps the same hash pending[33m 572[2mms[22m[39m
+ [32m✓[39m src/App.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1374[2mms[22m[39m
+   [32m✓[39m Latitud 49 Sur UI [2m(8)[22m
+     [33m[2m✓[22m[39m completes the 100/100 receipt and confirms the mock settlement[33m 808[2mms[22m[39m
+ [32m✓[39m src/adapters/mockCardanoAdapter.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 606[2mms[22m[39m
+   [32m✓[39m MockCardanoAdapter [2m(2)[22m
+     [33m[2m✓[22m[39m returns mock-prefixed tx refs and a separate confirmation[33m 522[2mms[22m[39m
+ [32m✓[39m server/preprodService.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+ [32m✓[39m server/preprodLedger.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m src/domain/trip.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m server/preprodGuard.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[32m40 passed[39m[22m[90m (40)[39m
+[2m   Start at [22m 04:50:48
+[2m   Duration [22m 89.56s[2m (environment 81%, setup 15%, import 1%, tests 1%, worker 1%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 7 times[39m[2m · 168.40s total, 81% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+

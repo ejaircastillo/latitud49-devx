@@ -13,6 +13,7 @@ import {
   waitUntil,
 } from "./node.js";
 import { launchSettings } from "./settings.js";
+import { runAdapterE2ECommand, runTreasuryE2ECommand } from "./treasury-cli.js";
 
 // Runnable entry point for `just dev` / `npm start` and the Settings and gift
 // card commands. It submits real transactions when the blueprint is bundled and
@@ -25,6 +26,8 @@ import { launchSettings } from "./settings.js";
 //   npx tsx src/cli.ts pause | unpause         # propose + apply the pause flag
 //   npx tsx src/cli.ts create <name> <lovelace>
 //   npx tsx src/cli.ts redeem <createTxHash>
+//   npx tsx src/cli.ts treasury-e2e [applyDelayMs] # treasury scenario (test networks only)
+//   npx tsx src/cli.ts adapter-e2e                 # Cardano adapter payments (Preprod or devnet)
 
 async function printStatus(): Promise<void> {
   if (!hasBundledBlueprint()) {
@@ -229,6 +232,17 @@ async function main(): Promise<void> {
       }
       await create(args[0]!, args[1]!);
       break;
+    case "treasury-e2e": {
+      const delay = Number(args[0] ?? "60000");
+      if (!Number.isSafeInteger(delay) || delay < 0) {
+        throw new Error("usage: treasury-e2e [applyDelayMs]");
+      }
+      await runTreasuryE2ECommand(delay);
+      break;
+    }
+    case "adapter-e2e":
+      await runAdapterE2ECommand();
+      break;
     case "redeem":
       if (args.length < 1) {
         throw new Error("usage: redeem <createTxHash>");
@@ -238,7 +252,7 @@ async function main(): Promise<void> {
     default:
       throw new Error(
         `Unknown command "${command}". ` +
-          "Use: status | settings-init | pause | unpause | create | redeem",
+          "Use: status | settings-init | pause | unpause | create | redeem | treasury-e2e | adapter-e2e",
       );
   }
 }
