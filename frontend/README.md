@@ -23,13 +23,17 @@ Red **Cardano Preprod** (`network_magic = 1`), candidato
 | Wallet unit | `258a9f993b3f0a85de856bda08c2828910b08331b42652f48f14d61d5452454153555259` |
 | Admin key hash | `72a97c35ccacc77c0725bea22a8a0a7f1a481a807f5c5332e48229ee` |
 | Destinatario de prueba | `addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf` |
-| Cuerpo de la liquidación | `615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f` |
+| Transacción de liquidación | [`e3ab318f…f1a1`](https://preprod.cexplorer.io/tx/e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1) |
+| Bloque de confirmación | `5524999` |
 
 - **98/100:** incidencia `INC-DEMO-001`, liquidación y cierre `pending`,
   `state: "none"` y cero envíos.
 - **100/100:** una sola liquidación de **70 tADA**, con **2/2 firmas**
-  (`producer` y `consignee`) sobre el mismo cuerpo; el botón **Enviar a
-  Preprod** queda para la confirmación explícita del operador.
+  (`producer` y `consignee`) sobre el mismo cuerpo. El operador la envió una
+  sola vez; quedó **confirmada** en el bloque `5524999` y el viaje pasó a
+  **Conforme** recién con la confirmación observada.
+- El destinatario recibió **70 tADA** en un único UTxO. La tesorería quedó
+  abierta con 33,5 tADA (debajo del umbral de 72 tADA para otra liquidación).
 - Capturas y JSON público: [`../evidence/preprod/`](../evidence/preprod/).
 
 ## Preprod mode

@@ -84,16 +84,21 @@ están en [`preprod/README.md`](preprod/README.md).
 | Config policy ID | `f5855ac4a938639fb5d4027be7345791710754331120bd8b950883db` |
 | Smart Wallet hash | `258a9f993b3f0a85de856bda08c2828910b08331b42652f48f14d61d` |
 | Depósito 102 tADA | [`6e09a0b0…fc844`](https://preprod.cexplorer.io/tx/6e09a0b0a7811430cf32705222c2cf445dc86e39ac1dcc8a497e66f3f50fc844) |
-| Cuerpo de liquidación | `615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f` |
+| Transacción de liquidación | [`e3ab318f…f1a1`](https://preprod.cexplorer.io/tx/e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1) |
+| Bloque | `5524999` |
 | Destinatario de prueba | `addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf` |
 
 Resultados del ensayo:
 
 - **98/100:** incidencia `INC-DEMO-001` abierta, liquidación y cierre
   `pending`, `state: "none"` y **cero envíos**.
-- **100/100:** una sola liquidación de **70 tADA** preparada, con **2/2
-  firmas** (`producer` y `consignee`) sobre el mismo cuerpo. El envío queda a
-  confirmación del operador en la UI.
+- **100/100:** una sola liquidación de **70 tADA**, con **2/2 firmas**
+  (`producer` y `consignee`) sobre el mismo cuerpo. El operador la envió una
+  sola vez; quedó **confirmada** en el bloque `5524999` y el viaje recién ahí
+  pasó a **Conforme**.
+- El destinatario tiene **un único UTxO de 70 tADA**; la tesorería quedó
+  abierta con 33,5 tADA (por debajo del umbral de 72 tADA para otra
+  liquidación, por eso el panel la muestra Inactiva).
 
 Los logs de build y tests del candidato final están en
 [`logs/`](logs/): `preprod-final-just-build.log`,

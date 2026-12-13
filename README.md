@@ -84,7 +84,8 @@ No se usó Mainnet, no se repitió la inicialización de la tesorería y no se u
 | Wallet unit | `258a9f993b3f0a85de856bda08c2828910b08331b42652f48f14d61d5452454153555259` |
 | Admin key hash | `72a97c35ccacc77c0725bea22a8a0a7f1a481a807f5c5332e48229ee` |
 | Destinatario de prueba | `addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf` |
-| Cuerpo de la liquidación | `615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f` |
+| Transacción de liquidación | [`e3ab318f…f1a1`](https://preprod.cexplorer.io/tx/e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1) |
+| Bloque de confirmación | `5524999` |
 
 Transacciones de la tesorería (Preprod, no Yaci):
 
@@ -95,9 +96,11 @@ Transacciones de la tesorería (Preprod, no Yaci):
 | Depósito 102 tADA | [`6e09a0b0…fc844`](https://preprod.cexplorer.io/tx/6e09a0b0a7811430cf32705222c2cf445dc86e39ac1dcc8a497e66f3f50fc844) |
 
 En el ensayo, **98/100** abrió `INC-DEMO-001` sin ningún envío y **100/100**
-dejó una única liquidación de **70 tADA** con **2/2 firmas** sobre el mismo
-cuerpo, lista para la confirmación del operador en la UI. Capturas, estado
-público del pago y logs de build/tests: [`evidence/preprod/`](evidence/preprod/).
+generó una única liquidación de **70 tADA** con **2/2 firmas** sobre el mismo
+cuerpo. El operador la envió una sola vez; quedó **confirmada** en el bloque
+`5524999` y el viaje pasó a **Conforme** recién con la confirmación observada.
+El destinatario recibió **70 tADA** en un único UTxO. Capturas, estado público
+del pago y logs de build/tests: [`evidence/preprod/`](evidence/preprod/).
 
 ### Arranque desde un clon limpio
 

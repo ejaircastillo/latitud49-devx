@@ -32,11 +32,21 @@
   ],
   "preparedSettlement": {
     "paymentId": "PAY-SET-DEMO-001",
-    "bodyHash": "615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f",
+    "bodyHash": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
     "destination": "addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf",
     "amountTAda": "70.000000",
     "signedBy": ["producer", "consignee"],
     "stateBeforeSend": "built"
   },
-  "note": "La inicialización se ejecutó una sola vez. No se usó treasury-e2e. Todos los identificadores son de Preprod; ninguno es de Mainnet, Yaci (magic 42) ni MOCK."
+  "settlementTransaction": {
+    "txRef": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+    "blockHeight": 5524999,
+    "status": "confirmed",
+    "explorer": "https://preprod.cexplorer.io/tx/e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+    "recipientLovelace": "70000000",
+    "treasuryChangeLovelace": "33500000",
+    "feeLovelace": "495881",
+    "recipientUnspentUtxoCount": 1
+  },
+  "note": "La inicialización se ejecutó una sola vez. No se usó treasury-e2e. Hubo un solo envío de liquidación, confirmado en el bloque 5524999. Todos los identificadores son de Preprod; ninguno es de Mainnet, Yaci (magic 42) ni MOCK."
 }

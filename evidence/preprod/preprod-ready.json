@@ -1,10 +1,10 @@
 {
-  "capturedAt": "2026-12-13T16:30:33.010Z",
+  "capturedAt": "2026-12-13T16:39:37.564Z",
   "network": "preprod",
   "receipt": "100/100 intact",
   "amountHeading": "Pago 70 tADA",
   "recipient": "addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf",
-  "txId": "615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f",
+  "txId": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
   "signatures": "Productor · billetera de prueba\nFirma registrada en el servidor\nFirmada | Destinatario · billetera de prueba\nFirma registrada en el servidor\nFirmada",
   "sendButton": {
     "label": "Enviar a Preprod",
@@ -12,14 +12,14 @@
   },
   "state": {
     "paymentId": "PAY-SET-DEMO-001",
-    "txRef": "615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f",
+    "txRef": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
     "state": "built",
-    "validUntil": 1797186478000,
+    "validUntil": 1797186938000,
     "reconciliationRequired": false,
     "message": "Hay un cuerpo construido sin enviar; se puede reconstruir de forma segura.",
     "prepared": {
       "paymentId": "PAY-SET-DEMO-001",
-      "txId": "615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f",
+      "txId": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
       "destination": "addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf",
       "amountTAda": "70.000000",
       "signedBy": [
@@ -54,5 +54,11 @@
     "message": "Preprod validada: red magic 1 y tesorería activa."
   },
   "screenshot": "evidence/preprod/100-100-listo-para-enviar.png",
-  "note": "Cuerpo reconstruido tras expirar el anterior sin haber sido enviado. No existe pago en cadena."
+  "note": "Cuerpo reconstruido tras expirar el anterior sin haber sido enviado. No existía pago en cadena al capturar esta pantalla.",
+  "outcome": {
+    "sent": true,
+    "txRef": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+    "status": "confirmed",
+    "blockHeight": 5524999
+  }
 }

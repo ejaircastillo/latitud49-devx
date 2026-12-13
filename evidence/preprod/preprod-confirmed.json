@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-12-13T16:42:42.887Z",
+  "txRef": "e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1",
+  "state": "confirmed",
+  "blockHeight": 5524999,
+  "transition": {
+    "beforeConfirmation": {
+      "trip": "En curso",
+      "payment": "Enviado, esperando confirmación"
+    },
+    "afterConfirmation": {
+      "trip": "Conforme",
+      "payment": "Confirmado en Preprod"
+    }
+  },
+  "uiText": "Saltar al contenido\n49\nLatitud 49 Sur\nFLETE PARCIAL · DEVX\nVIAJE ACTIVO\nTRIP-DEMO-001\nLote TR-DEMO-001\nResumen\nRetorno\nCargas\nDocumentos\nAdelanto\nCustodia\nLiquidación\nIncidencia\nPreprod · config\nFixture 1.0.0 · puente Preprod\nReiniciar escenario\nOPERACIÓN\nLiquidación\nMOCK\nPreprod\nPreprod\nConforme\nLIQUIDACIÓN\nEl cierre se muestra solo con confirmación observada\n\nLa liquidación es el 70 tADA restante. Si la recepción es 98/100 o hay daño, queda pendiente y el cierre no se declara conforme.\n\nConfirmada\nLiquidación Preprod\nAdaptador real · red de prueba · sin Mainnet\nPreprod no habilitada\nValidación previa\nRED\nPreprod · magic 1\nTESORERÍA\nInactiva\n33.500000 tADA · umbral 2\nDESTINATARIO DE PRUEBA\naddr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf\nDirección addr_test1 configurada explícitamente.\nFIRMAS\n0/2 sobre el mismo cuerpo\nDos billeteras de prueba; no se muestran testigos en el navegador.\nTesorería no activa\nLa tesorería no tiene al menos 72 tADA para la liquidación de 70 tADA.\nPago 70 tADA\n\nLa recepción 100/100 habilita la liquidación. Se piden dos firmas sobre un único cuerpo; el navegador nunca recibe el CBOR firmado ni las semillas.\n\nConfirmado en Preprod\ne3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1\n\nSe conserva la referencia. Solo se consulta el mismo hash; no se reconstruye, firma ni envía de nuevo.",
+  "screenshot": "evidence/preprod/100-100-confirmado.png"
+}

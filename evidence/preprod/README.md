@@ -51,9 +51,9 @@ No se usó `treasury-e2e` (ese runner cierra la tesorería).
 - Pago: **70,000000 tADA** a
   `addr_test1qqr7mjfm9402u5ezzgmgnkkvzm74npdggk9x08znh7ynyl5qwrcplcj3s2p5600fzl4qpeszjmqv8vl4nz5p0tgdafasrv03cf`
   (transportista de prueba).
-- Cuerpo único: `615e912e84d5ff97ce8bab604aa6f15b3db3cc503449b5a365b7c04adb72286f`.
-  (Un cuerpo anterior, `93ac5bb0…b93657`, expiró sin enviarse y se reconstruyó;
-  no existe pago en cadena de ese cuerpo.)
+- Cuerpo único: `e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1`.
+  (Cuerpos anteriores `93ac5bb0…b93657` y `615e912e…2286f` expiraron sin
+  enviarse y se reconstruyeron; no existe pago en cadena de esos cuerpos.)
 - Firmas: **2/2** (`producer` y `consignee`) sobre ese mismo cuerpo.
 - Estado antes del envío: `built`; `reconciliationRequired: false`.
 - El botón **Enviar a Preprod** quedó habilitado y sin pulsar hasta la
@@ -65,9 +65,34 @@ No se usó `treasury-e2e` (ese runner cierra la tesorería).
 
 ## Envío y confirmación
 
-_(Esta sección se completa después de la confirmación del operador en la UI:
-un solo envío, mismo hash, monto y destinatario en pantalla y explorador. Si el
-indexador demora, se consulta el mismo hash; no se reconstruye ni se reenvía.)_
+El operador pulsó **Enviar a Preprod una sola vez**. El servidor devolvió el
+mismo cuerpo como `txRef`; no se reconstruyó ni se reenvió nada.
+
+| Dato | Valor |
+|---|---|
+| Hash de la transacción | `e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1` |
+| Explorador | https://preprod.cexplorer.io/tx/e3ab318fca1f9e2aeba8d86d8169efa12575467c90ac70fe6b1661319512f1a1 |
+| Bloque | `5524999` |
+| Estado | `confirmed` (7 confirmaciones al capturar) |
+| Salida al destinatario | **70,000000 tADA** |
+| Cambio a la tesorería | **33,500000 tADA** |
+| Fee | 0,495881 tADA |
+
+- La UI pasó de **“Enviado, esperando confirmación”** / viaje **“En curso”** a
+  **“Confirmado en Preprod”** / viaje **“Conforme”** recién al consultar la
+  confirmación del mismo hash.
+- El ledger local tiene **un solo registro** (`PAY-SET-DEMO-001`) y el
+  destinatario tiene **un solo UTxO de 70 tADA**, sin gastar.
+- La tesorería quedó **abierta** con 33,5 tADA. Está por debajo del umbral de
+  72 tADA para otra liquidación, por eso el panel la muestra **Inactiva**; no
+  se cerró la wallet ni la config.
+- Capturas: [`100-100-confirmado.png`](100-100-confirmado.png) y
+  [`100-100-listo-para-enviar.png`](100-100-listo-para-enviar.png). Datos:
+  [`preprod-confirmed.json`](preprod-confirmed.json),
+  [`onchain-verification.json`](onchain-verification.json) y
+  [`tx-utxos.json`](tx-utxos.json).
+
+No hubo segundo envío, no se usó Mainnet y no se cerró la tesorería.
 
 ## Reproducción
 
