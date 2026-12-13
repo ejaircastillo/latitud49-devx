@@ -1,6 +1,9 @@
 import type { ReactNode, SVGProps } from "react";
 
 type IconName =
+  | "menu"
+  | "history"
+  | "map"
   | "route"
   | "package"
   | "file"
@@ -15,6 +18,9 @@ type IconName =
   | "lock";
 
 const paths: Record<IconName, ReactNode> = {
+  menu: <path d="M2 5h20M2 12h20M2 19h20" />,
+  history: <path d="M3 9a9 9 0 1 1 1 7M3 4v5h5m4-2v5l3 2" />,
+  map: <path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17" />,
   route: (
     <>
       <circle cx="6" cy="18" r="2.2" />

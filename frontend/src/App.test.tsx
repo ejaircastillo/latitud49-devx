@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
   DeferredCardanoAdapter,
@@ -193,13 +193,108 @@ describe("Latitud 49 Sur UI", () => {
     expect(screen.getByText("Responsable Documental Demo")).toBeInTheDocument();
     expect(screen.getAllByText("Aprobado").length).toBeGreaterThan(0);
   });
+});
 
-  it("starts the overview in yellow and labels the environment as mock", () => {
-    renderAt("/viajes/TRIP-DEMO-001");
+describe("Todo Ruta · Resumen", () => {
+  // jsdom lacks the native dialog API. Chromium covers focus and dismissal.
+  beforeAll(() => {
+    const proto = HTMLDialogElement.prototype;
+    if (typeof proto.showModal === "function") return;
+    proto.showModal = function () { this.open = true; };
+    proto.close = function () { this.open = false; };
+    return () => {
+      Reflect.deleteProperty(proto, "showModal");
+      Reflect.deleteProperty(proto, "close");
+    };
+  });
 
-    expect(screen.getByText("Semáforo del viaje")).toBeInTheDocument();
-    expect(screen.getAllByText("En curso").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/MOCK · no es Preprod/i).length).toBeGreaterThan(0);
-    expect(screen.getByText("TR-DEMO-001")).toBeInTheDocument();
+  function overview(adapter = new PendingThenConfirmedAdapter()) {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <App adapter={adapter} />
+      </MemoryRouter>,
+    );
+    return { user: userEvent.setup(), adapter };
+  }
+
+  const button = (name: string | RegExp) => screen.getByRole("button", { name });
+
+  it("starts in custody and distinguishes the handover from the final destination", async () => {
+    const { user } = overview();
+    expect(screen.getByRole("article")).toHaveClass("trip-yellow");
+    expect(screen.getByText("En custodia")).toBeVisible();
+    expect(screen.getByText("Simulado")).toBeVisible();
+    expect(screen.getByText("Falta confirmar la entrega")).toBeVisible();
+    expect(screen.getByText("Destinatario Autorizado Demo")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(button("Historial"));
+    expect(screen.getByText(/Lote TR-DEMO-001/)).toBeVisible();
+    const events = screen.getAllByRole("listitem");
+    expect(events[1]).toHaveTextContent("Traspaso de custodia");
+    expect(events[1]).toHaveTextContent("Bahía Blanca");
+    expect(events[2]).toHaveTextContent("Recepción final pendiente");
+    expect(events[2]).toHaveTextContent("Destino Sintético (exterior)");
+    expect(events[2]).not.toHaveTextContent("Bahía Blanca");
+    await user.click(button("Cerrar"));
+    await user.click(button("Mapa"));
+    expect(screen.getByRole("img", { name: /Esquema de la RN 3/ })).toBeVisible();
+  });
+
+  it("keeps a pending payment open, then consults the same reference only", async () => {
+    const { user, adapter } = overview();
+    await user.click(button("Registrar recepción"));
+    await user.click(button(/Confirmar 100\/100/));
+    expect(await screen.findByText("Enviado, esperando confirmación")).toBeVisible();
+    expect(screen.queryByText(/Viaje cerrado/)).toBeNull();
+    expect(screen.queryByText(/Ver comprobante/)).toBeNull();
+    await user.click(button("Consultar pago"));
+    expect(await screen.findByText("Viaje cerrado · Pago confirmado")).toBeVisible();
+    expect(adapter.buildCalls).toBe(1);
+    expect(adapter.submitCalls).toBe(1);
+    expect(adapter.confirmRefs).toHaveLength(2);
+    expect(adapter.confirmRefs[0]).toBe(adapter.confirmRefs[1]);
+    await user.click(screen.getByRole("link", { name: "Ver comprobante" }));
+    expect(screen.getByText("Liquidación confirmada")).toBeVisible();
+    expect(screen.getByText(adapter.confirmRefs[0])).toBeVisible();
+  });
+
+  it("keeps a query error distinct from a pending payment in Resumen", async () => {
+    const { user, adapter } = overview(new NonPendingConfirmErrorAdapter());
+    await user.click(button("Registrar recepción"));
+    await user.click(button(/Confirmar 100\/100/));
+    expect(await screen.findByText("No se pudo consultar la confirmación")).toBeVisible();
+    expect(screen.queryByText(/Viaje cerrado|Enviado, esperando confirmación/)).toBeNull();
+    await user.click(button("Reintentar consulta"));
+    expect(await screen.findByText("Viaje cerrado · Pago confirmado")).toBeVisible();
+    expect(adapter).toMatchObject({ buildCalls: 1, submitCalls: 1, confirmCalls: 2 });
+    expect(adapter.confirmRefs[0]).toBe(adapter.confirmRefs[1]);
+  });
+
+  it("opens the 98/100 incident without building, submitting or confirming", async () => {
+    const { user, adapter } = overview();
+    await user.click(button("Registrar recepción"));
+    await user.click(button(/Registrar 98\/100/));
+    expect(screen.getByText("Incidencia abierta")).toBeVisible();
+    expect(screen.getByText("Pago pendiente")).toBeVisible();
+    expect(screen.getByText("Sin envío")).toBeVisible();
+    expect(screen.queryByText(/Ver comprobante|Consultar pago|Registrar recepción/)).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Ver incidencia" }));
+    expect(screen.getByText("INC-DEMO-001")).toBeVisible();
+    expect(adapter).toMatchObject({ buildCalls: 0, submitCalls: 0, confirmCalls: 0 });
+  });
+
+  it("leaves Preprod payment to Liquidación after a simulated receipt", async () => {
+    const { user, adapter } = overview();
+    await user.click(button("Menú"));
+    await user.click(button("Preprod"));
+    await user.click(button("Cerrar"));
+    await user.click(button("Registrar recepción"));
+    await user.click(button(/Confirmar 100\/100/));
+    expect(screen.getByText("Recepción simulada")).toBeVisible();
+    expect(screen.getByText("Preprod · red de prueba")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver liquidación" }))
+      .toHaveAttribute("href", "/viajes/TRIP-DEMO-001/liquidacion");
+    expect(screen.queryByText(/Viaje cerrado|Consultar pago|Ver comprobante/)).toBeNull();
+    expect(adapter).toMatchObject({ buildCalls: 0, submitCalls: 0, confirmCalls: 0 });
   });
 });

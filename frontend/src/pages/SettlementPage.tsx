@@ -12,15 +12,22 @@ export function SettlementPage() {
     useScenario();
   const settlement = scenario.payments.settlement;
   const incident = scenario.incident;
+  const confirmed = !incident && settlement.status === "confirmed";
+  const title = incident ? "Pago pendiente por incidencia"
+    : confirmed ? "Comprobante de pago"
+    : mode === "preprod" ? "Liquidación del viaje"
+    : settlement.status === "failed" ? "Falló la liquidación"
+    : settlement.status === "submitted" ? "Pago enviado"
+    : "Liquidación pendiente";
 
   return (
     <div className="page-stack">
       <PageHeader
         eyebrow="Liquidación"
-        title="El cierre se muestra solo con confirmación observada"
-        description="La liquidación es el 70 tADA restante. Si la recepción es 98/100 o hay daño, queda pendiente y el cierre no se declara conforme."
+        title={title}
+        description={mode === "preprod" ? "Preprod · red de prueba" : undefined}
         actions={
-          incident ? (
+          mode === "preprod" && !incident ? null : incident ? (
             <Badge tone="red" icon="alert">
               Cierre pendiente
             </Badge>
@@ -48,8 +55,8 @@ export function SettlementPage() {
         <div className="two-column">
         <PaymentPanel
           payment={settlement}
-          title="Liquidación del flete"
-          description="Se habilita después de la recepción conforme 100/100 y la verificación del productor."
+          title={fixture.actors.carrier.displayName}
+          description="Destinatario de la liquidación"
           evidenceDigest={scenario.receipt?.evidenceDigest ?? scenario.document.evidenceDigest}
           onRefreshConfirmation={
             settlement.status === "submitted" ? refreshConfirmation : undefined
@@ -87,8 +94,7 @@ export function SettlementPage() {
               <div>
                 <h2>Liquidación confirmada</h2>
                 <p>
-                  Recepción 100/100 intacta. El pago quedó confirmado en el adaptador
-                  mock; no es evidencia Preprod.
+                  {fixture.actors.consignee.displayName} recibió las {scenario.receipt?.receivedBoxes} cajas intactas.
                 </p>
                 <Money amount={settlement.amountTAda} size="sm" />
               </div>
@@ -128,12 +134,11 @@ export function SettlementPage() {
                 ) : null}
               </div>
             </div>
+          ) : scenario.receipt ? (
+            <p className="card-lead">Recepción registrada. El pago aún no se confirmó.</p>
           ) : (
             <>
-              <p className="card-lead">
-                La recepción final todavía no está confirmada. La UI mantiene el
-                semáforo en amarillo y no declara liquidación.
-              </p>
+              <p className="card-lead">Falta confirmar la entrega.</p>
               <Link className="button button-secondary" to={`/viajes/${fixture.trip.tripId}/custodia`}>
                 Ir a recepción
                 <Icon name="arrow" size={15} />
@@ -143,7 +148,7 @@ export function SettlementPage() {
           <DataList
             items={[
               {
-                label: "Adelanto",
+                label: "Adelanto · Simulado",
                 value: <Money amount={scenario.payments.advance.amountTAda} size="sm" />,
               },
               {

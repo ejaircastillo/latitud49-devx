@@ -14,23 +14,23 @@ import { fixture } from "../data/fixture";
 import { useScenario } from "../state/ScenarioContext";
 
 export function IncidentPage() {
-  const { scenario, reset } = useScenario();
+  const { scenario, mode, reset } = useScenario();
   const incident = scenario.incident;
 
   return (
     <div className="page-stack">
       <PageHeader
         eyebrow="Incidencia"
-        title={incident ? "98/100: cierre pendiente" : "Sin incidencia abierta"}
+        title={incident ? `Faltan ${incident.declaredBoxes - incident.receivedBoxes} cajas` : "Sin incidencia abierta"}
         description={
           incident
-            ? "La recepción disconforme abre una incidencia. No se liquida, no se declara cierre conforme y no hay arbitraje en esta versión."
+            ? `Recibió ${fixture.actors.consignee.displayName} · Recepción simulada`
             : "El recorrido actual no tiene una recepción disconforme. Podés simular 98/100 desde custodia."
         }
         actions={
           incident ? (
             <Badge tone="red" icon="alert">
-              Bloqueado
+              Pago pendiente · Sin envío
             </Badge>
           ) : (
             <Badge tone="green">Sin incidencia</Badge>
@@ -44,7 +44,7 @@ export function IncidentPage() {
             <CardHeader
               title={incident.incidentId}
               meta={<span>Abierta {formatDateLong(incident.openedAt)}</span>}
-              action={<Badge tone="red">open</Badge>}
+              action={<Badge tone="red">Abierta</Badge>}
             />
             <div className="big-number">
               <strong>{incident.receivedBoxes}</strong>
@@ -66,16 +66,16 @@ export function IncidentPage() {
                 },
                 {
                   label: "Motivo",
-                  value: "receipt_mismatch",
+                  value: "Faltante y daños",
                 },
                 {
                   label: "Liquidación",
-                  value: <Badge tone="amber">pending</Badge>,
+                  value: <Badge tone="amber">Pendiente</Badge>,
                   hint: "No se liquida hasta resolver la incidencia.",
                 },
                 {
                   label: "Cierre",
-                  value: <Badge tone="red">pending</Badge>,
+                  value: <Badge tone="red">Pendiente</Badge>,
                 },
               ]}
             />
@@ -101,7 +101,7 @@ export function IncidentPage() {
                 },
                 {
                   label: "Condición",
-                  value: <Badge tone="red">damaged</Badge>,
+                  value: <Badge tone="red">Con daños</Badge>,
                 },
                 {
                   label: "Evidencia",
@@ -113,7 +113,7 @@ export function IncidentPage() {
                   hint: "Digest sintético, no certificación.",
                 },
                 {
-                  label: "Liquidación restante",
+                  label: mode === "mock" ? "Liquidación · Simulado" : "Liquidación · Preprod · red de prueba",
                   value: (
                     <Money amount={scenario.payments.settlement.amountTAda} size="sm" />
                   ),

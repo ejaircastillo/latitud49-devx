@@ -107,14 +107,20 @@ export function formatAmount(value: string) {
   });
 }
 
+const tripDate = new Intl.DateTimeFormat("es-AR", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "America/Argentina/Buenos_Aires",
+});
+
 export function formatDate(value: string) {
-  return new Intl.DateTimeFormat("es-AR", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Argentina/Buenos_Aires",
-  }).format(new Date(value));
+  const parts = Object.fromEntries(
+    tripDate.formatToParts(new Date(value)).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.day} ${parts.month} · ${parts.hour}:${parts.minute}`;
 }
 
 export function formatDateLong(value: string) {

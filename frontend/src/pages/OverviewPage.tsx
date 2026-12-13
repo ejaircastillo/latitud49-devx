@@ -1,180 +1,152 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, MockBadge, SyntheticBadge } from "../components/Badges";
-import {
-  Card,
-  CardHeader,
-  DataList,
-  Digest,
-  Money,
-  PageHeader,
-  formatDateLong,
-} from "../components/Page";
 import { Icon } from "../components/Icons";
-import { Semaphore } from "../components/Semaphore";
-import { Timeline } from "../components/Timeline";
+import { JourneyHistory, JourneyMap } from "../components/JourneyDetails";
+import { formatDate } from "../components/Page";
+import { ReceiptActions } from "../components/ReceiptActions";
+import { TripSheet } from "../components/TripSheet";
 import { fixture } from "../data/fixture";
-import { selectSemaphore, selectTimeline } from "../domain/trip";
+import { selectSemaphore } from "../domain/trip";
+import type { ScenarioState } from "../domain/types";
 import { useScenario } from "../state/ScenarioContext";
 
+const load = fixture.loads.find(item => item.loadId === fixture.trip.acceptedLoadId)!;
+const destination = fixture.route.legs.at(-1)!.to;
+const tripPath = `/viajes/${fixture.trip.tripId}`;
+const titles = {
+  receipt: "¿Cómo llegó la carga?",
+  map: "Mapa del viaje",
+  history: "Historial de custodia",
+};
+
+function headline(scenario: ScenarioState, closed: boolean) {
+  const { incident, confirmationError, receipt, payments: { settlement } } = scenario;
+  if (incident) return "Incidencia abierta";
+  if (closed) return "Viaje cerrado · Pago confirmado";
+  if (confirmationError) return "No se pudo consultar la confirmación";
+  if (settlement.status === "submitted") return "Enviado, esperando confirmación";
+  if (settlement.status === "failed") return "Falló la liquidación";
+  if (settlement.status === "confirmed") return "Pago confirmado";
+  if (settlement.txRef) return "Pago pendiente de confirmación";
+  return receipt ? "Liquidación pendiente" : "Falta confirmar la entrega";
+}
+
+function NextAction({ onReceive }: { onReceive: () => void }) {
+  const { scenario, mode, isProcessing, isCheckingConfirmation, refreshConfirmation } = useScenario();
+  const { incident, trip, payments: { settlement } } = scenario;
+  const arrow = <Icon name="arrow" size={20} />;
+
+  if (incident) {
+    return <Link className="trip-primary" to={tripPath + "/incidencia"}>Ver incidencia {arrow}</Link>;
+  }
+  if (trip.state === "in_custody" && settlement.status === "pending" && !settlement.txRef) {
+    return (
+      <button className="trip-primary" type="button" onClick={onReceive}
+        disabled={isProcessing} aria-haspopup="dialog">
+        Registrar recepción {arrow}
+      </button>
+    );
+  }
+  // Only the mock adapter can be queried here. Preprod reconciles in Liquidación.
+  if (mode === "mock" && settlement.status === "submitted" && settlement.txRef) {
+    return (
+      <button className="trip-primary" type="button" disabled={isProcessing || isCheckingConfirmation}
+        onClick={() => void refreshConfirmation()}>
+        {isProcessing || isCheckingConfirmation ? "Consultando pago…" :
+          scenario.confirmationError ? "Reintentar consulta" : "Consultar pago"}
+      </button>
+    );
+  }
+  if (isProcessing) {
+    return <button className="trip-primary" type="button" disabled>Procesando pago…</button>;
+  }
+  return (
+    <Link className="trip-primary" to={tripPath + "/liquidacion"}>
+      {settlement.status === "confirmed" ? "Ver comprobante" : "Ver liquidación"} {arrow}
+    </Link>
+  );
+}
+
 export function OverviewPage() {
-  const { scenario } = useScenario();
-  const semaphore = selectSemaphore(scenario);
-  const timeline = selectTimeline(scenario);
-  const acceptedLoad = fixture.loads[0];
-  const rejectedLoad = fixture.loads[1];
+  const { scenario, mode, reset } = useScenario();
+  const { receipt, incident, payments: { settlement } } = scenario;
+  const [sheet, setSheet] = useState<keyof typeof titles | null>(null);
+  const dismiss = () => setSheet(null);
+  const { light } = selectSemaphore(scenario);
+  const recipient = fixture.actors.consignee.displayName;
+  const paymentMode = mode === "mock" ? "Simulado" : "Preprod · red de prueba";
+  const expected = receipt?.declaredBoxes ?? load.boxes;
+  const date = receipt?.occurredAt ?? fixture.route.receiptAt;
 
   return (
-    <div className="page-stack">
-      <PageHeader
-        eyebrow="Viaje TRIP-DEMO-001"
-        title="Un retorno, una carga parcial y una custodia trazable"
-        description="El transportista vuelve vacío desde Río Gallegos. El productor ofrece 100 cajas de fruta; la compatibilidad, el documento y la recepción quedan a la vista."
-        actions={
-          <div className="header-badges">
-            <MockBadge />
-            <SyntheticBadge label="Datos sintéticos" />
-          </div>
-        }
-      />
-
-      <div className="overview-grid">
-        <Card className="semaphore-card">
-          <CardHeader
-            title="Semáforo del viaje"
-            meta={<span>Señal de UI, no prueba on-chain</span>}
-          />
-          <Semaphore
-            light={semaphore.light}
-            label={semaphore.label}
-            detail={semaphore.detail}
-          />
-          <div className="semaphore-next">
-            <span className="eyebrow">Siguiente paso</span>
+    <>
+      <article className={`trip-card trip-${light}`}>
+        <div className="trip-body">
+          <div className="trip-state">
             <strong>
-              {scenario.trip.state === "in_custody"
-                ? "Recepción final del destinatario"
-                : scenario.trip.state === "incident"
-                  ? "Cierre pendiente por incidencia"
-                  : scenario.trip.state === "settled"
-                    ? "Liquidación confirmada"
-                    : "Confirmando liquidación"}
+              {incident ? "Pago pendiente" : receipt ? "Recibida" : "En custodia"}
             </strong>
-            <Link className="button button-secondary" to={`/viajes/${fixture.trip.tripId}/custodia`}>
-              Ir a custodia
-              <Icon name="arrow" size={15} />
-            </Link>
+            <span>{mode === "mock" ? "Simulado" : "Recepción simulada"}</span>
           </div>
-        </Card>
-
-        <Card>
-          <CardHeader title="Flete y lote" meta={<span>Fixture v1.0.0</span>} />
-          <DataList
-            items={[
-              {
-                label: "Lote",
-                value: <span className="mono">{fixture.trip.lotId}</span>,
-                hint: "100 cajas de fruta · 600 kg · 3 m³",
-              },
-              {
-                label: "Ruta",
-                value: "Río Gallegos → Bahía Blanca",
-                hint: "Tramo final sintético fuera de Argentina",
-              },
-              {
-                label: "Ventana de retiro",
-                value: `${formatDateLong(fixture.route.pickupWindow.from)} → ${formatDateLong(
-                  fixture.route.pickupWindow.to,
-                )}`,
-              },
-              {
-                label: "Flete total",
-                value: <Money amount={acceptedLoad.freightTAda} size="sm" />,
-                hint: "30 tADA de adelanto + 70 tADA de liquidación",
-              },
-            ]}
-          />
-        </Card>
-
-        <Card className="timeline-card">
-          <CardHeader
-            title="Recorrido del lote"
-            meta={<span>Retorno → carga → documento → adelanto → custodia → liquidación</span>}
-          />
-          <Timeline steps={timeline} />
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Cargas evaluadas"
-            action={
-              <Link className="link-action" to={`/viajes/${fixture.trip.tripId}/cargas`}>
-                Ver detalle
-                <Icon name="arrow" size={14} />
-              </Link>
-            }
-          />
-          <div className="mini-list">
-            <div className="mini-row">
-              <span className="mini-icon mini-icon-green">
-                <Icon name="check" size={15} />
-              </span>
-              <div>
-                <strong>{acceptedLoad.loadId}</strong>
-                <span>
-                  {acceptedLoad.weightKg} kg · {acceptedLoad.volumeM3} m³
-                </span>
-              </div>
-              <Badge tone="green">Compatible</Badge>
-            </div>
-            <div className="mini-row">
-              <span className="mini-icon mini-icon-red">
-                <Icon name="cross" size={15} />
-              </span>
-              <div>
-                <strong>{rejectedLoad.loadId}</strong>
-                <span>
-                  {rejectedLoad.weightKg} kg · excede 1.200 kg
-                </span>
-              </div>
-              <Badge tone="red">Rechazada</Badge>
-            </div>
+          <h1 aria-live="polite">{headline(scenario, light === "green")}</h1>
+          <div className="trip-route">
+            {load.from.name} <Icon name="arrow" /> {destination.synthetic ? "Destino ficticio" : destination.name}
           </div>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Documento y adelanto"
-            action={
-              <Link className="link-action" to={`/viajes/${fixture.trip.tripId}/documentos`}>
-                Ver revisión
-                <Icon name="arrow" size={14} />
-              </Link>
-            }
-          />
-          <div className="split-facts">
+          <section className="trip-count">
+            <strong>{receipt ? <>{receipt.receivedBoxes}<small>/{expected}</small></> : expected}</strong>
             <div>
-              <span className="eyebrow">Requisito</span>
-              <strong>{fixture.documentRequirement.kind}</strong>
-              <Badge tone="green" icon="file">
-                Aprobado
-              </Badge>
-              <span className="muted">
-                Revisión humana · <Digest value={fixture.documentRequirement.evidenceDigest ?? ""} />
+              <b>{receipt ? "cajas recibidas" : "cajas esperadas"}</b>
+              <span>
+                {incident ? `Faltan ${expected - incident.receivedBoxes} · Con daños` :
+                  receipt ? "Todas intactas" : `Fruta · ${load.weightKg} kg · ${load.volumeM3} m³`}
               </span>
             </div>
+          </section>
+          <dl className="trip-facts">
+            <div><dt>{receipt ? "Recibió" : "Recibe"}</dt><dd>{recipient}</dd></div>
             <div>
-              <span className="eyebrow">Adelanto</span>
-              <Money amount={scenario.payments.advance.amountTAda} size="sm" />
-              <Badge tone="amber" icon="wallet">
-                {scenario.payments.advance.status === "confirmed"
-                  ? "Mock confirmado"
-                  : "Pendiente"}
-              </Badge>
-              <span className="muted">No es Preprod</span>
+              <dt>{receipt ? "Recepción" : "Entrega prevista"}</dt>
+              <dd><time dateTime={date}>{formatDate(date)} h</time></dd>
             </div>
-          </div>
-        </Card>
-      </div>
-    </div>
+          </dl>
+          {(receipt || settlement.txRef || mode === "preprod") && (
+            <div className="trip-amount">
+              <span>Liquidación <small>{paymentMode}</small></span>
+              <strong>{incident ? "Sin envío" : `${Number(settlement.amountTAda)} ${settlement.asset}`}</strong>
+            </div>
+          )}
+          <NextAction onReceive={() => setSheet("receipt")} />
+        </div>
+        <footer>
+          <button type="button" onClick={() => setSheet("map")} aria-haspopup="dialog">
+            <Icon name="map" /> Mapa
+          </button>
+          <button type="button" onClick={() => setSheet("history")} aria-haspopup="dialog">
+            <Icon name="history" /> Historial
+          </button>
+        </footer>
+      </article>
+      {receipt && mode === "mock" && (
+        <button type="button" className="trip-reset" onClick={reset}>
+          <Icon name="refresh" size={16} /> Reiniciar escenario
+        </button>
+      )}
+      {sheet && (
+        <TripSheet title={titles[sheet]} onDismiss={dismiss}>
+          {sheet === "map" && <JourneyMap />}
+          {sheet === "history" && <JourneyHistory />}
+          {sheet === "receipt" && (
+            <>
+              <p>Recepción final · Simulado</p>
+              <strong>{recipient}</strong>
+              <p>{destination.name} · {formatDate(date)} h</p>
+              <ReceiptActions onSelect={dismiss} />
+              <p>{mode === "mock" ? "100/100 inicia el pago simulado." :
+                "100/100 habilita la liquidación en Preprod · red de prueba."} 98/100 abre una incidencia sin envío.</p>
+            </>
+          )}
+        </TripSheet>
+      )}
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { Badge, MockBadge } from "./Badges";
+import { Badge } from "./Badges";
 import { Card, CardHeader, DataList, Money } from "./Page";
 import { ConfirmationErrorNotice } from "./ConfirmationErrorNotice";
 import { Icon } from "./Icons";
@@ -38,33 +38,23 @@ export function PaymentPanel({
     <Card className="payment-card">
       <CardHeader
         title={title}
-        meta={<span className="mono">{payment.paymentId}</span>}
         action={
           <div className="header-badges">
-            <Badge tone={tone} icon={payment.status === "confirmed" ? "check" : "wallet"}>
-              {selectStatusLabel(payment.status)}
-            </Badge>
-            <MockBadge />
+            {payment.kind === "advance" && (
+              <Badge tone={tone} icon={payment.status === "confirmed" ? "check" : "wallet"}>
+                {selectStatusLabel(payment.status)}
+              </Badge>
+            )}
+            <Badge tone="neutral">Simulado</Badge>
           </div>
         }
       />
       <p className="card-lead">{description}</p>
       <div className="payment-amount">
         <Money amount={payment.amountTAda} size="lg" />
-        <span className="muted">Asset {payment.asset}</span>
       </div>
       <DataList
         items={[
-          {
-            label: "Red",
-            value: (
-              <span className="network-inline">
-                <span className="network-dot" />
-                {payment.networkName} · networkMagic {String(payment.networkMagic)}
-              </span>
-            ),
-            hint: "Mock local: no es Preprod.",
-          },
           {
             label: "Transacción",
             value: payment.txRef ? (
@@ -72,20 +62,20 @@ export function PaymentPanel({
             ) : (
               "Todavía no enviada"
             ),
-            hint: payment.txRef
-              ? "Enviado no es confirmado. El estado se muestra por separado."
-              : undefined,
-          },
-          {
-            label: "Evidencia vinculada",
-            value: evidenceDigest ? (
-              <span className="digest-line">{evidenceDigest}</span>
-            ) : (
-              "Sin evidencia"
-            ),
           },
         ]}
       />
+      <details className="payment-details">
+        <summary>Detalles del pago</summary>
+        <DataList items={[
+          { label: "Referencia", value: <span className="mono">{payment.paymentId}</span> },
+          { label: "Entorno", value: payment.networkName },
+          {
+            label: "Evidencia vinculada",
+            value: evidenceDigest ? <span className="digest-line">{evidenceDigest}</span> : "Sin evidencia",
+          },
+        ]} />
+      </details>
       <PaymentSteps status={payment.status} />
       {payment.status === "submitted" &&
       payment.txRef &&
@@ -112,8 +102,7 @@ export function PaymentPanel({
             <Icon name="alert" size={17} />
           </div>
           <p>
-            La liquidación no se declara cerrada hasta observar `confirmed`. Un envío
-            `submitted` no alcanza.
+            El viaje sigue abierto hasta que se confirme el pago.
           </p>
         </div>
       ) : null}

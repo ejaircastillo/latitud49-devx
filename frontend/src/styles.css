@@ -1,14 +1,22 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans-latin.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
-  --bg: #f3f0e9;
+  --bg: #f3f4f9;
+  --violet: #6b3ff9;
   --bg-deep: #eae5da;
-  --surface: #fffdf8;
-  --surface-soft: #faf7f0;
-  --ink: #1d2723;
-  --ink-soft: #35423c;
-  --muted: #6c756e;
-  --line: #ded7ca;
-  --line-strong: #c9c0b0;
+  --surface: #ffffff;
+  --surface-soft: #f5f5fb;
+  --ink: #1b1b30;
+  --ink-soft: #47485f;
+  --muted: #62647b;
+  --line: #e2e3f1;
+  --line-strong: #c9c8dd;
   --green: #12694f;
   --green-deep: #0b4a38;
   --green-soft: #e2f1e9;
@@ -20,8 +28,8 @@
   --blue-soft: #e6eff4;
   --shadow: 0 18px 40px rgba(34, 43, 37, 0.07);
   --radius: 18px;
-  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  --font-body: "Aptos", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-body);
+  --font-body: "DM Sans", system-ui, sans-serif;
   --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
@@ -37,10 +45,7 @@ html {
 body {
   margin: 0;
   color: var(--ink);
-  background:
-    radial-gradient(circle at 82% 8%, rgba(18, 105, 79, 0.08), transparent 32%),
-    radial-gradient(circle at 18% 92%, rgba(165, 104, 22, 0.07), transparent 28%),
-    var(--bg);
+  background: var(--bg);
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.55;
@@ -98,11 +103,8 @@ button:focus-visible {
   gap: 24px;
   height: 100vh;
   padding: 28px 18px 22px;
-  color: #e8f0eb;
-  background:
-    radial-gradient(circle at 20% 0%, rgba(198, 230, 211, 0.14), transparent 34%),
-    linear-gradient(170deg, #153f33 0%, #0d2e25 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
   overflow-y: auto;
 }
 
@@ -113,32 +115,6 @@ button:focus-visible {
   padding: 0 8px;
 }
 
-.brand-mark {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  color: var(--green-deep);
-  background: #f2e9d6;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-
-.brand-mark i {
-  position: absolute;
-  right: 7px;
-  bottom: 8px;
-  width: 9px;
-  height: 2px;
-  background: var(--green);
-  transform: rotate(-32deg);
-}
-
 .brand strong {
   display: block;
   font-family: var(--font-display);
@@ -147,27 +123,18 @@ button:focus-visible {
   letter-spacing: -0.02em;
 }
 
-.brand span {
-  display: block;
-  margin-top: 4px;
-  color: rgba(232, 240, 235, 0.62);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .sidebar-trip {
   display: flex;
   flex-direction: column;
   gap: 3px;
   padding: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.055);
+  background: var(--surface-soft);
 }
 
 .sidebar-trip .eyebrow {
-  color: rgba(232, 240, 235, 0.52);
+  color: var(--muted);
 }
 
 .sidebar-trip strong {
@@ -176,7 +143,7 @@ button:focus-visible {
 }
 
 .sidebar-trip .mono {
-  color: rgba(232, 240, 235, 0.62);
+  color: var(--muted);
   font-size: 11px;
 }
 
@@ -193,7 +160,7 @@ button:focus-visible {
   gap: 11px;
   padding: 10px 12px;
   border-radius: 10px;
-  color: rgba(232, 240, 235, 0.72);
+  color: var(--ink-soft);
   font-size: 14px;
   transition:
     background 160ms ease,
@@ -202,14 +169,13 @@ button:focus-visible {
 }
 
 .nav-item:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--surface-soft);
 }
 
 .nav-item.active {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 2px 0 0 #b9d8c5;
+  color: #5225db;
+  background: #f0ecff;
+  font-weight: 700;
 }
 
 .nav-item svg {
@@ -233,13 +199,13 @@ button:focus-visible {
   gap: 9px;
   margin-top: auto;
   padding: 16px 8px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(232, 240, 235, 0.55);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 11px;
 }
 
 .sidebar-footer .text-button {
-  color: rgba(232, 240, 235, 0.78);
+  color: var(--ink-soft);
 }
 
 .workspace {
@@ -255,8 +221,8 @@ button:focus-visible {
   justify-content: space-between;
   gap: 20px;
   padding: 16px 34px;
-  border-bottom: 1px solid rgba(222, 215, 202, 0.8);
-  background: rgba(243, 240, 233, 0.86);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
   backdrop-filter: blur(14px);
 }
 
@@ -331,7 +297,7 @@ button:focus-visible {
 
 .mode-switch button.active {
   color: white;
-  background: var(--green-deep);
+  background: var(--violet);
 }
 
 .main-content {
@@ -905,12 +871,12 @@ button:focus-visible {
 
 .button-primary {
   color: white;
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--violet);
+  border-color: var(--violet);
 }
 
 .button-primary:hover:not(:disabled) {
-  background: var(--green-deep);
+  background: #542be1;
 }
 
 .button-secondary {
@@ -1336,6 +1302,13 @@ button:focus-visible {
   gap: 6px;
   font-family: var(--font-mono);
   font-size: 11px;
+}
+
+.payment-details summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  color: #5225db;
 }
 
 .payment-steps {
@@ -1960,9 +1933,11 @@ button:focus-visible {
   }
 
   .topbar {
+    gap: 8px;
+    flex-wrap: wrap;
     position: static;
     padding: 12px 16px;
-    background: rgba(255, 253, 248, 0.9);
+    background: var(--surface);
   }
 
   .topbar-meta .network-pill {
@@ -1974,12 +1949,18 @@ button:focus-visible {
   }
 
   .page-header {
+    gap: 8px;
     flex-direction: column;
     align-items: flex-start;
   }
 
   .page-header h1 {
     font-size: 32px;
+  }
+
+  .card-header {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .card {

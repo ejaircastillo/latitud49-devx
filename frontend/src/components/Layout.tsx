@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 import { fixture } from "../data/fixture";
 import { selectSemaphore } from "../domain/trip";
 import { useScenario } from "../state/ScenarioContext";
 import { Badge, MockBadge } from "./Badges";
 import { Icon } from "./Icons";
 import { Semaphore } from "./Semaphore";
+import { TripSheet } from "./TripSheet";
+import "./trip-home.css";
 
 const tripId = fixture.trip.tripId;
 
@@ -21,12 +23,15 @@ const navItems = [
 ];
 
 export function AppShell() {
-  const { scenario, mode, setMode, reset } = useScenario();
+  const { scenario, mode, reset } = useScenario();
   const semaphore = selectSemaphore(scenario);
   const location = useLocation();
   const current = navItems.find((item) =>
     item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
   );
+
+  const isOverview = useMatch("/viajes/:tripId");
+  if (isOverview) return <TripHome />;
 
   return (
     <div className="app-shell">
@@ -35,16 +40,10 @@ export function AppShell() {
       </a>
 
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <span>49</span>
-            <i />
-          </div>
-          <div>
-            <strong>Latitud 49 Sur</strong>
-            <span>Flete parcial · DevX</span>
-          </div>
-        </div>
+        <NavLink to={navItems[0].to} className="brand">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
+          <strong>Todo Ruta</strong>
+        </NavLink>
 
         <div className="sidebar-trip">
           <span className="eyebrow">Viaje activo</span>
@@ -73,9 +72,8 @@ export function AppShell() {
           {mode === "mock" ? (
             <MockBadge />
           ) : (
-            <Badge tone="blue">Preprod · config</Badge>
+            <Badge tone="blue">Preprod · red de prueba</Badge>
           )}
-          <span>Fixture 1.0.0 · {mode === "mock" ? "adaptador mock" : "puente Preprod"}</span>
           <button type="button" className="text-button" onClick={reset}>
             <Icon name="refresh" size={14} />
             Reiniciar escenario
@@ -86,28 +84,10 @@ export function AppShell() {
       <div className="workspace">
         <header className="topbar">
           <div className="topbar-title">
-            <span className="eyebrow">Operación</span>
             <strong>{current?.label ?? "Resumen"}</strong>
           </div>
           <div className="topbar-meta">
-            <div className="mode-switch" role="group" aria-label="Entorno de pago">
-              <button
-                type="button"
-                className={mode === "mock" ? "active" : ""}
-                onClick={() => setMode("mock")}
-                aria-pressed={mode === "mock"}
-              >
-                MOCK
-              </button>
-              <button
-                type="button"
-                className={mode === "preprod" ? "active" : ""}
-                onClick={() => setMode("preprod")}
-                aria-pressed={mode === "preprod"}
-              >
-                Preprod
-              </button>
-            </div>
+            <ModeSwitch />
             <span className="network-pill">
               <span
                 className={`network-dot${mode === "preprod" ? " network-dot-preprod" : ""}`}
@@ -126,6 +106,70 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+    </div>
+  );
+}
+
+function ModeSwitch() {
+  const { mode, setMode } = useScenario();
+  return (
+    <div className="mode-switch" role="group" aria-label="Entorno de pago">
+      <button
+        type="button"
+        className={mode === "mock" ? "active" : ""}
+        onClick={() => setMode("mock")}
+        aria-pressed={mode === "mock"}
+      >
+        MOCK
+      </button>
+      <button
+        type="button"
+        className={mode === "preprod" ? "active" : ""}
+        onClick={() => setMode("preprod")}
+        aria-pressed={mode === "preprod"}
+      >
+        Preprod
+      </button>
+    </div>
+  );
+}
+
+function TripHome() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { reset } = useScenario();
+  const close = () => setMenuOpen(false);
+
+  return (
+    <div className="trip-home">
+      <a className="skip-link" href="#contenido">Saltar al contenido</a>
+      <header className="trip-bar">
+        <div>
+          <strong><img src="/favicon.svg" alt="" width="32" height="32" />Todo Ruta</strong>
+          <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog">
+            <Icon name="menu" /> Menú
+          </button>
+        </div>
+      </header>
+      <main id="contenido"><Outlet /></main>
+      {menuOpen && (
+        <TripSheet title="Menú" onDismiss={close}>
+          <nav aria-label="Recorrido del viaje">
+            {navItems.map(item => (
+              <NavLink key={item.to} to={item.to} end={item.end} onClick={close}>
+                {item.label}<Icon name="arrow" size={16} />
+              </NavLink>
+            ))}
+          </nav>
+          <div className="trip-mode">
+            <strong>Entorno de pago</strong>
+            <ModeSwitch />
+          </div>
+          <p>Cambiar de entorno reinicia la recepción local.</p>
+          <button type="button" className="trip-reset" onClick={() => { reset(); close(); }}>
+            <Icon name="refresh" size={16} /> Reiniciar escenario
+          </button>
+        </TripSheet>
+      )}
     </div>
   );
 }

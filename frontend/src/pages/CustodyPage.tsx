@@ -1,5 +1,6 @@
+import { ReceiptActions } from "../components/ReceiptActions";
 import { Link } from "react-router-dom";
-import { Badge, MockBadge } from "../components/Badges";
+import { Badge } from "../components/Badges";
 import {
   Card,
   CardHeader,
@@ -22,13 +23,12 @@ export function CustodyPage() {
     scenario,
     isProcessing,
     isCheckingConfirmation,
-    confirmReceipt,
+    mode,
     refreshConfirmation,
     reset,
   } = useScenario();
   const semaphore = selectSemaphore(scenario);
   const state = scenario.trip.state;
-  const canReceive = state === "in_custody" && !isProcessing;
   const settlement = scenario.payments.settlement;
 
   return (
@@ -39,7 +39,7 @@ export function CustodyPage() {
         description="El transportista despacha; el operador intermedio da fe de la custodia; solo el destinatario autorizado confirma la entrega final."
         actions={
           <div className="header-badges">
-            <MockBadge />
+            <Badge tone="neutral">Recepción · Simulado</Badge>
             <Badge tone={state === "incident" ? "red" : state === "settled" ? "green" : "amber"}>
               {state === "incident"
                 ? "Incidencia"
@@ -57,7 +57,7 @@ export function CustodyPage() {
         <Card className="custody-timeline">
           <CardHeader
             title="Eventos de custodia"
-            meta={<span>Secuencia dispatch → handover → receipt</span>}
+            meta={<span>Recepción final en {fixture.route.legs.at(-1)?.to.name}</span>}
           />
           <div className="custody-events">
             {scenario.custody.map((event) => (
@@ -81,10 +81,10 @@ export function CustodyPage() {
                   </div>
                   <p>{event.note}</p>
                   <div className="event-meta">
-                    <span className="mono">{event.actorId}</span>
+                    <span>{Object.values(fixture.actors).find(actor => actor.actorId === event.actorId)?.displayName}</span>
                     <span>{event.boxes} cajas</span>
                     <Badge tone={event.condition === "intact" ? "green" : "red"}>
-                      {event.condition}
+                      {event.condition === "intact" ? "Intactas" : "Con daños"}
                     </Badge>
                   </div>
                 </div>
@@ -116,38 +116,20 @@ export function CustodyPage() {
             <Semaphore
               light={semaphore.light}
               label={semaphore.label}
-              detail={semaphore.detail}
+              detail={scenario.receipt ? undefined : semaphore.detail}
             />
 
             {state === "in_custody" ? (
               <>
                 <p className="card-lead">
-                  Declará la recepción final del lote {fixture.trip.lotId}. Las dos
-                  variantes usan el mismo fixture y el mismo adaptador mock.
+                  {fixture.actors.consignee.displayName} · {fixture.route.legs.at(-1)?.to.name}
                 </p>
-                <div className="receipt-actions">
-                  <button
-                    type="button"
-                    className="button button-primary button-lg"
-                    onClick={() => void confirmReceipt(100, "intact")}
-                    disabled={!canReceive}
-                  >
-                    <Icon name="check" size={17} />
-                    Confirmar 100/100
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-danger-ghost"
-                    onClick={() => void confirmReceipt(98, "damaged")}
-                    disabled={!canReceive}
-                  >
-                    <Icon name="alert" size={16} />
-                    Registrar 98/100
-                  </button>
-                </div>
+                <ReceiptActions />
                 <p className="fine-print">
-                  100/100 dispara la liquidación mock. 98/100 abre incidencia y deja
-                  la liquidación pendiente.
+                  {mode === "mock"
+                    ? "100/100 inicia el pago simulado."
+                    : "100/100 habilita la liquidación en Preprod · red de prueba."}
+                  {" "}98/100 abre una incidencia sin enviar el pago.
                 </p>
               </>
             ) : null}
@@ -166,54 +148,60 @@ export function CustodyPage() {
                     {selectStatusLabel(scenario.payments.settlement.status)}
                   </Badge>
                 </div>
-                <ol className="settlement-steps">
-                  <SettlementStep
-                    done={scenario.settlementPhase !== "signing" || scenario.payments.settlement.status !== "pending"}
-                    active={scenario.settlementPhase === "signing"}
-                    label="Firma autorizada"
-                  />
-                  <SettlementStep
-                    done={["submitted", "confirmed"].includes(scenario.payments.settlement.status)}
-                    active={scenario.settlementPhase === "submitting"}
-                    label="Transacción enviada"
-                  />
-                  <SettlementStep
-                    done={scenario.payments.settlement.status === "confirmed"}
-                    active={scenario.settlementPhase === "confirming"}
-                    label="Confirmación observada"
-                  />
-                </ol>
-                {scenario.payments.settlement.status === "confirmed" ? (
-                  <div className="success-box">
-                    <Icon name="check" size={19} />
-                    <div>
-                      <strong>Liquidación confirmada</strong>
-                      <span>
-                        <Money amount={scenario.payments.settlement.amountTAda} size="sm" />{" "}
-                        en modo mock. No es Preprod.
-                      </span>
-                    </div>
-                  </div>
-                ) : scenario.confirmationError ? (
-                  <ConfirmationErrorNotice
-                    message={scenario.confirmationError}
-                    isChecking={isCheckingConfirmation || isProcessing}
-                    onRetry={() => void refreshConfirmation()}
-                  />
-                ) : settlement.status === "submitted" &&
-                  settlement.txRef &&
-                  scenario.settlementPhase === "awaiting_confirmation" ? (
-                  <PendingConfirmation
-                    txRef={settlement.txRef}
-                    isChecking={isCheckingConfirmation || isProcessing}
-                    onRefresh={() => void refreshConfirmation()}
-                  />
+                {mode === "preprod" ? (
+                  <p className="fine-print">Preprod · red de prueba. Revisá el pago en Liquidación.</p>
                 ) : (
-                  <p className="fine-print">
-                    {isProcessing
-                      ? "El adaptador mock está procesando el pago. Esperá la confirmación."
-                      : "La recepción quedó declarada; falta confirmar la liquidación."}
-                  </p>
+                  <>
+                    <ol className="settlement-steps">
+                      <SettlementStep
+                        done={scenario.settlementPhase !== "signing" || scenario.payments.settlement.status !== "pending"}
+                        active={scenario.settlementPhase === "signing"}
+                        label="Firma autorizada"
+                      />
+                      <SettlementStep
+                        done={["submitted", "confirmed"].includes(scenario.payments.settlement.status)}
+                        active={scenario.settlementPhase === "submitting"}
+                        label="Transacción enviada"
+                      />
+                      <SettlementStep
+                        done={scenario.payments.settlement.status === "confirmed"}
+                        active={scenario.settlementPhase === "confirming"}
+                        label="Confirmación observada"
+                      />
+                    </ol>
+                    {scenario.payments.settlement.status === "confirmed" ? (
+                      <div className="success-box">
+                        <Icon name="check" size={19} />
+                        <div>
+                          <strong>Liquidación confirmada</strong>
+                          <span>
+                            <Money amount={scenario.payments.settlement.amountTAda} size="sm" />{" "}
+                            en modo mock. No es Preprod.
+                          </span>
+                        </div>
+                      </div>
+                    ) : scenario.confirmationError ? (
+                      <ConfirmationErrorNotice
+                        message={scenario.confirmationError}
+                        isChecking={isCheckingConfirmation || isProcessing}
+                        onRetry={() => void refreshConfirmation()}
+                      />
+                    ) : settlement.status === "submitted" &&
+                      settlement.txRef &&
+                      scenario.settlementPhase === "awaiting_confirmation" ? (
+                      <PendingConfirmation
+                        txRef={settlement.txRef}
+                        isChecking={isCheckingConfirmation || isProcessing}
+                        onRefresh={() => void refreshConfirmation()}
+                      />
+                    ) : (
+                      <p className="fine-print">
+                        {isProcessing
+                          ? "El adaptador mock está procesando el pago. Esperá la confirmación."
+                          : "La recepción quedó declarada; falta confirmar la liquidación."}
+                      </p>
+                    )}
+                  </>
                 )}
                 <Link className="button button-secondary" to={`/viajes/${fixture.trip.tripId}/liquidacion`}>
                   Ver liquidación
